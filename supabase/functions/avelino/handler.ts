@@ -3,16 +3,20 @@
 // session (counting only what goes to the model) → read the home with the service role → turn() → save the turn with
 // the service role → answer the app. index.ts wires the real clients.
 import {
+  type Card,
   type ConsultationState,
   type ConversationModel,
   initialState,
   limitNotice,
   needsModel,
+  type Phase,
   type Photo,
+  type ProposedRequest,
   turn,
   type TurnInput,
   TurnInputError,
   type TurnView,
+  type Usage,
 } from "./conversation.ts";
 import { type ApiMessage, type PhotoLoader, PROMPT_VERSION } from "./prompt.ts";
 import type { Home, Recommendation, RecommendationRequest } from "./recommendation.ts";
@@ -59,12 +63,12 @@ export interface SaveParams {
   p_client_text: string | null;
   p_photo_paths: string[];
   p_reply: string;
-  p_phase: string;
-  p_recommendations: unknown[] | null;
-  p_request: unknown | null;
+  p_phase: Phase;
+  p_recommendations: Card[] | null;
+  p_request: ProposedRequest | null;
   p_api_messages: ApiMessage[];
   p_simulated: boolean;
-  p_usage: unknown | null;
+  p_usage: Usage | null;
   p_state: ConsultationState;
 }
 
@@ -244,7 +248,7 @@ async function limited(reason: LimitReply["error"], consultationId: string | nul
     status: 429,
     body: {
       error: reason,
-      view: limitNotice(probe?.state ?? initialState()).view,
+      view: limitNotice(probe?.state ?? initialState(), reason === "avelino_daily_limit" ? "daily" : "consultation").view,
       consultation_id: probe?.consultation_id ?? null,
       remaining: quota.remaining,
       messages_remaining: probe?.messages_remaining ?? null,
@@ -274,7 +278,6 @@ async function run({ consultationId, input }: Parsed, deps: HandlerDeps): Promis
   if (!claim.counted && needsModel(claim.state ?? initialState(), input)) claim = await claimWith(true);
   const state = claim.state ?? initialState();
   const turnInput = claimed(input, claim);
-  const savedText = turnInput.type === "mensaje" || turnInput.type === "rechazar" ? turnInput.text || null : null;
 
   const home = await db.home();
   if (!home) return fail(409, "home_required");
@@ -288,7 +291,7 @@ async function run({ consultationId, input }: Parsed, deps: HandlerDeps): Promis
   await db.save({
     p_consultation_id: claim.consultation_id,
     p_seq: claim.seq,
-    p_client_text: savedText,
+    p_client_text: clientText(turnInput),
     p_photo_paths: claim.photos,
     p_reply: result.view.message,
     p_phase: result.view.phase,

@@ -349,8 +349,9 @@ Deno.test("qué entradas pasan por el modelo", () => {
   assertEquals(needsModel(s, msg("hola")), true);
   assertEquals(needsModel(s, { type: "elegir", refs: ["p1"] }), false);
   assertEquals(needsModel(s, { type: "fijar_cita", fecha: "2026-12-01", franja: "tarde" }), false);
-  assertEquals(needsModel(s, { type: "rechazar" }), true);
-  assertEquals(needsModel({ ...s, searches: 2 }, { type: "rechazar" }), false);
+  assertEquals(needsModel({ ...s, phase: "recomendando", searches: 1 }, { type: "rechazar" }), true);
+  assertEquals(needsModel({ ...s, phase: "recomendando", searches: 2 }, { type: "rechazar" }), false);
+  assertEquals(needsModel(s, { type: "rechazar" }), false); // out of its phase: refused, never counted
 });
 
 /** A model that answers from a fixed list, for what the script never does. */

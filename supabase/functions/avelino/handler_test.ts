@@ -187,3 +187,22 @@ Deno.test("solo fotos: reclama con un texto de relleno, el modelo no lo ve y el 
   assert(!sent.includes("(foto)"));
   assert(sent.includes('"media_type":"image/png"'));
 });
+
+Deno.test("Consulta llena: el aviso pide empezar otra Consulta, no esperar a mañana", async () => {
+  const f = fakeDb({ claimError: { code: "22023", message: "avelino_consultation_full" } });
+  const reply = await handleTurn({ consultation_id: CONSULTATION, input: { type: "mensaje", text: "otra cosa" } },
+    deps(f.db));
+  assertEquals(reply.status, 429);
+  const body = reply.body as LimitReply;
+  assertEquals(body.error, "avelino_consultation_full");
+  assert(!body.view.message.includes("Mañana"));
+  assert(body.view.message.includes("otra Consulta"));
+});
+
+Deno.test("«ninguno me convence» fuera de la fase de recomendar: 400 sin gastar mensaje", async () => {
+  const f = fakeDb();
+  await handleTurn(message("Tengo un problema en el baño"), deps(f.db));
+  const reply = await handleTurn({ consultation_id: CONSULTATION, input: { type: "rechazar" } }, deps(f.db));
+  assertEquals(reply, { status: 400, body: { error: "action_not_allowed" } });
+  assertEquals(f.claims.slice(1).map((c) => c.p_counts), [false]);
+});

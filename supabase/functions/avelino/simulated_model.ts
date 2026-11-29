@@ -1,7 +1,7 @@
 // Respuesta simulada de Avelino (#100, #107): a deterministic script behind the same interface as Claude. It is
 // production's answer without an Anthropic key, and the model of the tests. It reads only what Claude would read:
 // the messages (with the server note at the head of each client message) and the tool results.
-import type { ConversationModel } from "./conversation.ts";
+import { type ConversationModel, TRADE_NAMES } from "./conversation.ts";
 import type { ProblemType } from "./problem_types.ts";
 import { type ApiMessage, type ClaudeRequest, type ContentBlock, SEARCH_TOOL_NAME } from "./prompt.ts";
 import { addDays, longDate } from "./dates.ts";
@@ -15,16 +15,6 @@ export interface SimulatedModel extends ConversationModel {
   /** Requests received, for tests. */
   readonly requests: ClaudeRequest[];
 }
-
-const TRADE_NAMES: Record<string, string> = {
-  plumbing: "fontanería",
-  electrical: "electricidad",
-  carpentry: "carpintería",
-  painting: "pintura",
-  masonry: "albañilería",
-  general: "reparaciones generales",
-  cleaning: "limpieza",
-};
 
 const TRADE_WORDS: [RegExp, string, [RegExp, ProblemType][]][] = [
   [/(humedad|grieta|azulej|tejado|gotera)/i, "masonry", [[/grieta/i, "masonry.cracks"], [/azulej/i, "masonry.tiles"]]],

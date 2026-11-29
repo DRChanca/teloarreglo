@@ -215,7 +215,8 @@ export function initialState(): ConsultationState {
 /** Whether the input goes to the model (and so spends a message of the day): the caller claims with p_counts. */
 export function needsModel(state: ConsultationState, input: TurnInput): boolean {
   if (input.type === "mensaje") return true;
-  if (input.type === "rechazar") return state.searches < MAX_SEARCHES;
+  // Out of its phase it is refused by turn(): it must not spend a message first.
+  if (input.type === "rechazar") return state.phase === "recomendando" && state.searches < MAX_SEARCHES;
   return false;
 }
 
@@ -274,13 +275,15 @@ export function turn(
  * The fixed notice when the claim answers avelino_daily_limit or avelino_consultation_full: no model, nothing added
  * to the history, the phase unchanged (choosing, fixing the date and sending keep working).
  */
-export function limitNotice(state: ConsultationState): TurnResult {
+export function limitNotice(state: ConsultationState, reason: "daily" | "consultation" = "daily"): TurnResult {
   const s = structuredClone(state);
   return result(
     s,
     {
-      message:
-        "Por hoy ya hemos hablado bastante. Mañana seguimos donde lo dejamos; mientras, tienes la Búsqueda de la app.",
+      message: reason === "daily"
+        ? "Por hoy ya hemos hablado bastante. Mañana seguimos donde lo dejamos; mientras, tienes la Búsqueda de la app."
+        : "En esta Consulta ya no me caben más mensajes. Puedes seguir con los botones que tengas a mano o empezar " +
+          "otra Consulta.",
       safety: null,
     },
     [],
@@ -288,7 +291,8 @@ export function limitNotice(state: ConsultationState): TurnResult {
   );
 }
 
-const TRADE_NAMES: Record<string, string> = {
+/** Spanish name of each trade, for the texts. */
+export const TRADE_NAMES: Record<string, string> = {
   plumbing: "fontanería",
   electrical: "electricidad",
   carpentry: "carpintería",
