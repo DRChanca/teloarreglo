@@ -73,7 +73,7 @@ class ContactPhoneUiTest {
         val session = ContactPhoneSession(phones)
         runBlocking { session.load("a") }
         compose.setContent { ContactPhoneCard(session, rememberCoroutineScope()) }
-        compose.onNodeWithTag("contact_phone_current").assertTextContains("+34612345678")
+        compose.onNodeWithTag("contact_phone_current").assertTextContains("+34 612 34 56 78")
 
         compose.onNodeWithTag("contact_phone_change").performClick()
         compose.onNodeWithTag("contact_phone").performTextClearance()
@@ -86,6 +86,20 @@ class ContactPhoneUiTest {
         compose.onNodeWithTag("contact_phone").performTextInput("699 11 22 33")
         compose.onNodeWithTag("contact_phone_save").performClick()
         awaitTag("contact_phone_current")
-        compose.onNodeWithTag("contact_phone_current").assertTextContains("+34699112233")
+        compose.onNodeWithTag("contact_phone_current").assertTextContains("+34 699 11 22 33")
+    }
+
+    @Test fun theFlagAndPrefixChooseTheCountry() {
+        val phones = UiPhones()
+        val session = ContactPhoneSession(phones)
+        runBlocking { session.load("a") }
+        compose.setContent { ContactPhoneScreen(session, rememberCoroutineScope(), onSignOut = {}) }
+        compose.onNodeWithTag("contact_phone_country").assertTextContains("+34", substring = true)
+        compose.onNodeWithTag("contact_phone_country").performClick()
+        compose.onNodeWithTag("contact_phone_country_FR").performClick()
+        compose.onNodeWithTag("contact_phone_country").assertTextContains("+33", substring = true)
+        compose.onNodeWithTag("contact_phone").performTextInput("0612345678")
+        compose.onNodeWithTag("contact_phone_save").performClick()
+        compose.waitUntil(5000) { session.status.value == ContactPhoneStatus.Present("+33612345678") }
     }
 }
