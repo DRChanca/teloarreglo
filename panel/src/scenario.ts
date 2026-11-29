@@ -1,5 +1,7 @@
 // Revenue model constants and the simulated scenario of the Cuadro de ingresos (#93, spec #90). Pure: no server.
-// The plan prices and the Protección rule mirror private.plan_catalogue and private.protection_cents in the database.
+// The plan prices and the Protección rule are copies: the source of truth is private.plan_catalogue
+// (supabase/migrations/20261129200000_subscription_plans.sql) and private.protection_cents
+// (supabase/migrations/20261129100000_protection.sql). Change them there first, then here.
 
 /** Monthly price of each plan, in cents. */
 export const PLAN_PRICES_CENTS = { free: 0, pro: 500, assistant: 1500 } as const;

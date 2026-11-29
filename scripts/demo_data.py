@@ -55,7 +55,8 @@ def demo_id(*parts):
 
 
 def protection_cents(work_cents):
-    """Same rule as private.protection_cents: 5 % rounded, between 1,50 € and 50 €."""
+    """Copy of private.protection_cents (source of truth: supabase/migrations/20261129100000_protection.sql):
+    5 % rounded, between 1,50 € and 50 €. Change it there first, then here."""
     if work_cents <= 0:
         return 0
     return min(max(int((Decimal(work_cents) * Decimal("0.05")).quantize(Decimal(1), ROUND_HALF_UP)), 150), 5000)
