@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminError, type AdminApi, type Failure, type IncidentReview, type PerformanceDecision, type Settlement } from "./api";
 import type { Language, MessageKey } from "./i18n";
+import { WarrantyClaims } from "./Warranty";
 
 type T = (key: MessageKey, values?: Record<string, string | number>) => string;
 type View = "open" | "all";
@@ -26,6 +27,7 @@ export function IncidentReviews({ api, t, language }: { api: AdminApi; t: T; lan
   const [items, setItems] = useState<IncidentReview[] | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const [notice, setNotice] = useState<MessageKey | null>(null);
+  const [reloads, setReloads] = useState(0);
   const load = useCallback(async (which: View) => {
     setItems(null); setError(null);
     try { setItems(await api.incidents(which)); } catch (e) { setError(failureKey(e)); setItems([]); }
@@ -41,7 +43,7 @@ export function IncidentReviews({ api, t, language }: { api: AdminApi; t: T; lan
           <button key={v} className={v === view ? "tab active" : "tab"} aria-pressed={v === view}
             onClick={() => { setNotice(null); setView(v); }}>{t(v === "open" ? "incidentsOpen" : "history")}</button>
         ))}
-        <button className="secondary" onClick={() => void load(view)}>{t("refresh")}</button>
+        <button className="secondary" onClick={() => { void load(view); setReloads((n) => n + 1); }}>{t("refresh")}</button>
       </nav>
       {notice && <p role="status" className="ok">{t(notice)}</p>}
       {error && <p role="alert" className="error">{t(error)}</p>}
@@ -51,6 +53,7 @@ export function IncidentReviews({ api, t, language }: { api: AdminApi; t: T; lan
           <IncidentCard key={incident.id} incident={incident} api={api} t={t} date={date} euros={euros}
             onDecided={(done) => { setNotice(done); void load(view); }} />
         ))}
+      <WarrantyClaims api={api} t={t} date={date} euros={euros} view={view} reloadKey={reloads} />
     </section>
   );
 }
@@ -107,9 +110,13 @@ function IncidentCard({ incident: i, api, t, date, euros, onDecided }: CardProps
         : p.mode === "direct" ? <p>{t("paymentDirect", { amount: euros(p.agreed_cents) })}</p>
         : <p>{t("paymentBalance", { paid: euros(p.paid_cents), pending: euros(p.pending_cents),
             refunded: euros(p.refunded_cents), delivered: euros(p.delivered_cents) })}</p>}
+      {p?.mode === "integrated" && (p.protection_paid_cents ?? 0) > 0 && <p className="muted">{t("paymentProtection", {
+        paid: euros(p.protection_paid_cents ?? 0), refunded: euros(p.protection_refunded_cents ?? 0) })}</p>}
       {i.movements.length > 0 && <>
         <h4>{t("movementsTitle")}</h4>
-        <ul>{i.movements.map((m, n) => <li key={n}>{t("movementLine", { kind: t(`movement_${m.kind}` as MessageKey),
+        <ul>{i.movements.map((m, n) => <li key={n}>{t("movementLine", { kind: !m.concept || m.concept === "work"
+          ? t(`movement_${m.kind}` as MessageKey)
+          : t(`movementConcept_${m.concept}` as MessageKey, { kind: t(`movement_${m.kind}` as MessageKey) }),
           amount: euros(m.amount_cents), date: date(m.created_at), by: t(`by_${m.by}` as MessageKey) })}</li>)}</ul>
       </>}
 
