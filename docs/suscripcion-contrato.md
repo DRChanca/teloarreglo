@@ -116,8 +116,8 @@ La app pinta el esqueleto según el plan, no según el error: un bloque que el p
   appointments}` del mes en curso (Europe/Madrid). Citas = confirmadas o posteriores (nunca pendientes ni canceladas)
   cuyo inicio actual cae en el mes. Error propio: `42501 statistics_plan_required`.
 - `public.my_business_analytics() → jsonb` (`authenticated`), seis meses naturales hasta el actual:
-  `months[{month, integrated_cents, direct_cents}]` (importe del trabajo `agreed_cents` de citas confirmadas o
-  posteriores, por mes del inicio), `average_cents`, `conversion {conversations, with_appointment, rate_percent}`,
+  `months[{month, integrated_cents, direct_cents}]` (citas confirmadas o posteriores, por mes del inicio; pago
+  integrado: trabajo realmente pagado menos lo devuelto, `paid_cents − refunded_cents`; trato directo: `agreed_cents`), `average_cents`, `conversion {conversations, with_appointment, rate_percent}`,
   `response {own_band, zone_band}` (tramos del tiempo de respuesta: el suyo y la mediana de los demás perfiles cuya zona
   comparte algún concejo), `top_trades[{trade,count}]` (oficio de las búsquedas en que aparece) y
   `top_concejos[{code,name,count}]` (concejo de sus solicitudes de cita), tres como máximo. Error propio:

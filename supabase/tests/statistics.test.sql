@@ -4,7 +4,7 @@
 -- 2030 and then moved (their agenda reservation, the current start) to this month or the previous one.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(28);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33929', 'Prueba Estadística', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -122,6 +122,14 @@ select is(jsonb_array_length((select a->'months' from analytics)), 6, 'six month
 select is((select a->'months'->5 from analytics),
  jsonb_build_object('month', to_char(now() at time zone 'Europe/Madrid', 'YYYY-MM'), 'integrated_cents', 8500, 'direct_cents', 6000),
  'this month: integrated payment and direct agreements apart, cancelled excluded');
+reset role;
+-- 20 € of appointment 1 paid back to the client (as after a price decrease or a partial refund).
+update public.appointment_payments set refunded_cents = 2000, pending_cents = pending_cents - 2000
+ where appointment_id = (select id from public.appointments where request_id = '30000000-0000-0000-0000-000000920201');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000920201","role":"authenticated"}',true);
+select is((public.my_business_analytics()->'months'->5->>'integrated_cents')::int, 6500,
+ 'integrated payment counts the work actually paid, net of what was refunded');
 select is((select a->'months'->4 from analytics),
  jsonb_build_object('month', to_char((now() at time zone 'Europe/Madrid') - interval '1 month', 'YYYY-MM'),
    'integrated_cents', 10000, 'direct_cents', 0), 'previous month');

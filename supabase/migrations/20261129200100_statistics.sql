@@ -125,7 +125,9 @@ $$;
 revoke all on function public.my_statistics() from public, anon, authenticated;
 grant execute on function public.my_statistics() to authenticated;
 
--- Six calendar months ending with the current one (Europe/Madrid).
+-- Six calendar months ending with the current one (Europe/Madrid). Integrated payment counts the work actually paid
+-- through the app net of refunds (paid - refunded, work only, never Protección); direct agreements count the agreed
+-- amount, which the app never handles.
 create function public.my_business_analytics()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -146,10 +148,11 @@ begin
             select jsonb_agg(jsonb_build_object('month', to_char(x.month, 'YYYY-MM'),
                        'integrated_cents', x.integrated, 'direct_cents', x.direct) order by x.month)
               from (select m.month,
-                           coalesce(sum(g.agreed_cents) filter (where g.mode = 'integrated'), 0)::int as integrated,
+                           coalesce(sum(g.paid_cents - g.refunded_cents) filter (where g.mode = 'integrated'), 0)::int as integrated,
                            coalesce(sum(g.agreed_cents) filter (where g.mode = 'direct'), 0)::int as direct
                       from generate_series(local_month - interval '5 months', local_month, interval '1 month') m(month)
-                      left join (select a.starts_at, p.mode, p.agreed_cents from private.agreed_appointments(profile) a
+                      left join (select a.starts_at, p.mode, p.agreed_cents, p.paid_cents, p.refunded_cents
+                                   from private.agreed_appointments(profile) a
                                    join public.appointment_payments p on p.appointment_id = a.appointment_id) g
                         on date_trunc('month', g.starts_at at time zone 'Europe/Madrid') = m.month
                      group by m.month) x),
