@@ -101,5 +101,5 @@ Solo `service_role` puede ejecutarlas; `anon` y `authenticated` reciben `42501`.
   idempotente, atribución a una administradora, fondo de Protección, reset que conserva lo ajeno.
 - Tras `python3 scripts/demo_data.py --apply --local`, `python3 scripts/contract_demo_data.py --local` entra con
   cada cuenta y comprueba nombre, casa (dentro de su concejo) y teléfono, planes, Estadísticas y Analíticas no
-  vacías, cifras del fondo de Protección como administradora, que una segunda carga no inserta nada y que el perfil
+  vacías, el Cuadro de ingresos (fondo de Protección y `admin_revenue`, #93) como administradora, que una segunda carga no inserta nada y que el perfil
   0 conserva su dueño.

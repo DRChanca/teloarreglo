@@ -2,8 +2,9 @@
 """Check the demo data (#94) on the LOCAL stack after `demo_data.py --apply --local`. Loopback only.
 
 Signs in as every demo account with DEMO_PASSWORD and reads what the app reads: name, casa and teléfono de contacto,
-plan, Estadísticas (Pro) and Analíticas (Pro Asistente). Reads the Protección figures of the Cuadro de ingresos as a
-temporary administrator, checks that a second load inserts nothing and that catalogue profile 0 kept its owner.
+plan, Estadísticas (Pro) and Analíticas (Pro Asistente). Reads the Cuadro de ingresos (fondo de Protección and
+admin_revenue, #93) as a temporary administrator, checks that a second load inserts nothing and that catalogue
+profile 0 kept its owner.
 """
 import argparse
 import datetime
@@ -94,9 +95,12 @@ class DemoDataContract(unittest.TestCase):
             self.assertGreater(fund["warranty_cents"], 0)
             self.assertGreater(fund["compensation_cents"], 0)
             code, revenue = target.rpc("admin_revenue", {}, session["access_token"])
-            if code != 404:  # Cuadro de ingresos (#93), when it is in this database.
-                self.assertEqual(code, 200)
-                self.assertTrue(revenue)
+            self.assertEqual(code, 200, "Cuadro de ingresos (#93)")
+            self.assertGreaterEqual(revenue["plans"]["pro"]["subscribers"], 6)
+            self.assertGreaterEqual(revenue["plans"]["assistant"]["subscribers"], 3)
+            self.assertGreater(revenue["mrr_cents"], 0)
+            self.assertGreater(revenue["payments"]["integrated_count"], revenue["payments"]["direct_count"])
+            self.assertGreater(revenue["payments"]["app_volume_cents"], 0)
         finally:
             sql(f"delete from private.administrators where user_id = '{user['id']}';")
             target.delete_user(user["id"])
