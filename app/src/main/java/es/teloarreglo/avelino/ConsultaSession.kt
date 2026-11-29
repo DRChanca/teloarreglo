@@ -76,7 +76,27 @@ data class ConsultaState(
     /** «Avelino está escribiendo…»: a turn (message or button) is in flight. */
     val waiting: Boolean = false,
     val notice: ConsultaNotice? = null,
+    /** Refs of the recommended cards the client has marked (#109). */
+    val marked: Set<String> = emptySet(),
+    /** The review of the prepared request is open over the thread. */
+    val reviewing: Boolean = false,
 ) {
+    /** The cards to choose from: the recommended of the last turn while Avelino waits for a choice. */
+    val choosing: List<AvelinoRecommended>? get() = turns.lastOrNull()
+        ?.takeIf { it.phase == AvelinoPhase.RECOMENDANDO }?.recommended?.takeIf { it.isNotEmpty() }?.take(3)
+    /** The request waiting for a date and slot (phase `fecha`). */
+    val dating: AvelinoRequest? get() = turns.lastOrNull()?.takeIf { it.phase == AvelinoPhase.FECHA }?.request
+    /** The request ready to review and send: date, slot and hours fixed by the server. */
+    val prepared: AvelinoRequest? get() = turns.lastOrNull { it.request != null }?.request
+        ?.takeIf { it.date != null && it.slot != null && it.startTime != null && it.endTime != null }
+    /** The chosen professionals of the latest request, with the data of their cards. */
+    val chosen: List<AvelinoRecommended> get() {
+        val ids = (turns.lastOrNull { it.request != null }?.request?.profileIds).orEmpty()
+        val known = turns.flatMap { it.recommended.orEmpty() }.associateBy { it.profileId }
+        return ids.mapNotNull { known[it] }
+    }
+    /** Every photo the client sent to Avelino in this Consulta (at most 3). */
+    val consultaPhotos: List<String> get() = turns.flatMap { it.photoPaths }.distinct()
     val dailyLimitReached: Boolean get() = remainingToday == 0
     /** 20 messages in this Consulta: only «Nueva consulta» lets the client write again. */
     val full: Boolean get() = consultationId != null && messagesRemaining <= 0
@@ -113,6 +133,10 @@ class ConsultaSession(
     val state: StateFlow<ConsultaState> = mutable.asStateFlow()
     /** What «Reintentar» repeats: the last action that failed for lack of connection or a server error. */
     private var lastAction: (() -> Unit)? = null
+    /** The photos sent in this session, by their path in the Consulta, so the requests need not download them. */
+    private val sentPhotos = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+
+    fun cachedPhoto(path: String): ByteArray? = sentPhotos[path]
 
     fun load() {
         lastAction = ::load
@@ -184,6 +208,7 @@ class ConsultaSession(
                 val paths = mutableListOf<String>()
                 for (photo in start.photos) {
                     val path = photo.path ?: avelino.uploadPhoto(id, photo.id, photo.jpeg).also { uploaded ->
+                        sentPhotos[uploaded] = photo.jpeg
                         mutable.update { s -> s.copy(photos = s.photos.map { if (it.id == photo.id) ComposerPhoto(it.id, it.jpeg, uploaded) else it }) }
                     }
                     paths += path
@@ -202,10 +227,32 @@ class ConsultaSession(
         lastAction = { act(input, clientText) }
         mutable.update { it.copy(waiting = true, notice = null) }
         scope.launch {
-            try { replied(avelino.send(state.value.consultationId, input), clientText, emptyList()) }
+            try {
+                val reply = avelino.send(state.value.consultationId, input)
+                replied(reply, clientText, emptyList())
+                // The date fixed: the request is ready, so the review opens (#101).
+                if (input is AvelinoInput.SetDate && reply.view.phase == AvelinoPhase.PREPARADA) openReview()
+            }
             catch (e: CancellationException) { throw e } catch (e: Exception) { failed(e, restoreDraft = null) }
         }
     }
+
+    /** Marks or unmarks one of the cards being chosen from. */
+    fun toggle(ref: String) = mutable.update { s ->
+        if (s.choosing?.any { it.ref == ref } != true) s
+        else s.copy(marked = if (ref in s.marked) s.marked - ref else s.marked + ref)
+    }
+
+    /** «Elegir marcados (n)», with the client's bubble [clientText]; nothing without a marked card. */
+    fun chooseMarked(clientText: String) {
+        val s = state.value
+        val refs = s.choosing.orEmpty().map { it.ref }.filter { it in s.marked }
+        if (refs.isEmpty()) return
+        act(AvelinoInput.Choose(refs), clientText)
+    }
+
+    fun openReview() = mutable.update { if (it.prepared != null) it.copy(reviewing = true) else it }
+    fun closeReview() = mutable.update { it.copy(reviewing = false) }
 
     /** «Nueva consulta», after the confirmation: closes the open one and starts empty. */
     fun startNew() {
@@ -227,6 +274,7 @@ class ConsultaSession(
     private fun replied(reply: AvelinoReply, clientText: String?, paths: List<String>) = mutable.update { s ->
         val view = reply.view
         s.copy(waiting = false, sending = null, consultationId = reply.consultationId, newId = null,
+            marked = if (view.recommended != null || s.choosing != null) emptySet() else s.marked,
             photos = if (paths.isEmpty()) s.photos else emptyList(),
             remainingToday = reply.remaining, messagesRemaining = reply.messagesRemaining, photosRemaining = reply.photosRemaining,
             turns = s.turns + ConsultaTurn(reply.seq, clientText, paths, view.message, view.phase, view.recommended, view.request,

@@ -1,0 +1,28 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <!-- Tipos de problema (#104), con el mismo catálogo que private.problem_types(). -->
+    <string name="problem_type_plumbing_leak">Fugas y tuberías</string>
+    <string name="problem_type_plumbing_toilet">Cisternas y sanitarios</string>
+    <string name="problem_type_plumbing_water_heater">Calentador y agua caliente</string>
+    <string name="problem_type_plumbing_drain">Atascos y desagües</string>
+    <string name="problem_type_electrical_fault">Averías y saltos del diferencial</string>
+    <string name="problem_type_electrical_lighting">Iluminación</string>
+    <string name="problem_type_electrical_panel">Cuadro e instalación</string>
+    <string name="problem_type_carpentry_doors">Puertas y ajustes</string>
+    <string name="problem_type_carpentry_furniture">Armarios y muebles a medida</string>
+    <string name="problem_type_carpentry_wood_floor">Suelos de madera</string>
+    <string name="problem_type_painting_rooms">Pintar estancias</string>
+    <string name="problem_type_painting_damp">Humedades y manchas</string>
+    <string name="problem_type_painting_textured_walls">Gotelé y alisado</string>
+    <string name="problem_type_painting_varnish">Barnizado</string>
+    <string name="problem_type_masonry_bathroom">Reforma de baño</string>
+    <string name="problem_type_masonry_tiles">Azulejos</string>
+    <string name="problem_type_masonry_cracks">Grietas y paredes</string>
+    <string name="problem_type_masonry_small_works">Pequeños trabajos de obra</string>
+    <string name="problem_type_general_assembly">Montaje y colgado</string>
+    <string name="problem_type_general_blinds">Persianas</string>
+    <string name="problem_type_general_sealing">Sellados y grifería</string>
+    <string name="problem_type_cleaning_post_construction">Fin de obra</string>
+    <string name="problem_type_cleaning_windows">Cristales y exteriores</string>
+    <string name="problem_type_cleaning_deep">Vivienda a fondo</string>
+    <string name="problem_type_cleaning_upholstery">Tapicerías y alfombras</string>
+</resources>

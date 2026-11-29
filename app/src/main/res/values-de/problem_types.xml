@@ -1,0 +1,28 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="de">
+    <!-- Tipos de problema (#104), con el mismo catálogo que private.problem_types(). -->
+    <string name="problem_type_plumbing_leak">Lecks und Rohre</string>
+    <string name="problem_type_plumbing_toilet">Spülkästen und Sanitär</string>
+    <string name="problem_type_plumbing_water_heater">Boiler und Warmwasser</string>
+    <string name="problem_type_plumbing_drain">Verstopfungen und Abflüsse</string>
+    <string name="problem_type_electrical_fault">Störungen und ausgelöster FI-Schalter</string>
+    <string name="problem_type_electrical_lighting">Beleuchtung</string>
+    <string name="problem_type_electrical_panel">Sicherungskasten und Installation</string>
+    <string name="problem_type_carpentry_doors">Türen und Einstellungen</string>
+    <string name="problem_type_carpentry_furniture">Schränke und Möbel nach Maß</string>
+    <string name="problem_type_carpentry_wood_floor">Holzböden</string>
+    <string name="problem_type_painting_rooms">Räume streichen</string>
+    <string name="problem_type_painting_damp">Feuchtigkeit und Flecken</string>
+    <string name="problem_type_painting_textured_walls">Rauputz und Glätten</string>
+    <string name="problem_type_painting_varnish">Lackieren</string>
+    <string name="problem_type_masonry_bathroom">Badsanierung</string>
+    <string name="problem_type_masonry_tiles">Fliesen</string>
+    <string name="problem_type_masonry_cracks">Risse und Wände</string>
+    <string name="problem_type_masonry_small_works">Kleine Bauarbeiten</string>
+    <string name="problem_type_general_assembly">Montage und Aufhängen</string>
+    <string name="problem_type_general_blinds">Rollläden</string>
+    <string name="problem_type_general_sealing">Abdichtungen und Armaturen</string>
+    <string name="problem_type_cleaning_post_construction">Bauendreinigung</string>
+    <string name="problem_type_cleaning_windows">Fenster und Außenbereiche</string>
+    <string name="problem_type_cleaning_deep">Grundreinigung der Wohnung</string>
+    <string name="problem_type_cleaning_upholstery">Polster und Teppiche</string>
+</resources>

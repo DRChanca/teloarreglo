@@ -74,6 +74,18 @@ class AppointmentsTest {
         assertFalse(sent.keys.any { "amount" in it || "price" in it })
         assertEquals(AppointmentStage.PENDING, appointment.stage)
         assertEquals(Instant.parse("2030-01-15T10:00:00Z"), appointment.requestedStart)
+        // Without a tipo de problema the argument is left out, so the server's default applies.
+        assertFalse("p_problem_type" in sent.keys)
+    }
+
+    @Test fun aRequestPreparedByAvelinoCarriesItsProblemType() = runTest {
+        var body: JsonObject? = null
+        withClient({ request -> body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+            json(appointmentJson) }) {
+            it.request("conv", "key", AppointmentRequest("Fuga", Instant.parse("2030-01-15T10:00:00Z"),
+                Instant.parse("2030-01-15T12:00:00Z"), "Calle 1", 43.05, -5.95, problemType = "plumbing.leak"))
+        }
+        assertEquals("plumbing.leak", body!!["p_problem_type"]!!.jsonPrimitive.content)
     }
 
     @Test fun historyKeepsRejectedVersionsAndShowsLatestPendingAsCurrent() = runTest {

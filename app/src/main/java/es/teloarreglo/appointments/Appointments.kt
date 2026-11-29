@@ -477,6 +477,8 @@ data class ChangeDraft(
 data class AppointmentRequest(
     val problem: String, val start: Instant, val end: Instant,
     val address: String, val latitude: Double, val longitude: Double,
+    /** Tipo de problema (#104), when Avelino diagnosed one; null otherwise. */
+    val problemType: String? = null,
 )
 
 data class ProposalDraft(
@@ -587,6 +589,7 @@ class SupabaseAppointments(private val client: SupabaseClient) : Appointments {
             put("p_address", request.address)
             put("p_lat", request.latitude)
             put("p_lng", request.longitude)
+            request.problemType?.let { put("p_problem_type", it) }
         }).decodeAs<Appointment>()
     }
 

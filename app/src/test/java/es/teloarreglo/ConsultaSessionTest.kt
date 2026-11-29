@@ -41,9 +41,9 @@ class ConsultaSessionTest {
 
     private fun reply(id: String = "k1", seq: Int = 1, message: String = "¿Desde cuándo?", phase: AvelinoPhase = AvelinoPhase.ACLARANDO,
                       remaining: Int = 19, messages: Int = 19, photos: Int = 3, safety: String? = null, trade: String? = null,
-                      simulated: Boolean = true, recommended: List<AvelinoRecommended>? = null) =
+                      simulated: Boolean = true, recommended: List<AvelinoRecommended>? = null, request: AvelinoRequest? = null) =
         AvelinoReply(id, seq, simulated, remaining, messages, photos,
-            AvelinoView(message, safety, phase, trade = trade, recommended = recommended))
+            AvelinoView(message, safety, phase, trade = trade, recommended = recommended, request = request))
 
     private fun TestScope.session(avelino: FakeAvelino) =
         ConsultaSession(avelino, this, newId = { "new-1" }).also { it.load(); advanceUntilIdle() }
@@ -338,5 +338,75 @@ class ConsultaSessionTest {
         assertEquals(ConsultaNotice.OtherOpen, session.state.value.notice)
         assertEquals("k7", session.state.value.consultationId)
         assertNull(session.state.value.photos.single().path)
+    }
+
+    private val cards = listOf(AvelinoRecommended("p1", "prof-ana", "Ana"), AvelinoRecommended("p2", "prof-luis", "Luis"),
+        AvelinoRecommended("p3", "prof-eva", "Eva"))
+
+    @Test fun theLatestRecommendedAreMarkedAndChosenInTheirOrderWithTheClientsBubble() = runTest {
+        val avelino = FakeAvelino()
+        avelino.replies += { _, _ -> reply(phase = AvelinoPhase.RECOMENDANDO, recommended = cards) }
+        avelino.replies += { _, _ -> reply(seq = 2, phase = AvelinoPhase.FECHA,
+            request = AvelinoRequest("Gotea", "plumbing.leak", profileIds = listOf("prof-ana", "prof-eva"))) }
+        val session = session(avelino)
+        session.edit("Gotea el grifo"); session.send(); advanceUntilIdle()
+        assertEquals(cards, session.state.value.choosing)
+        session.toggle("p3"); session.toggle("p1"); session.toggle("p2"); session.toggle("p2"); session.toggle("nope")
+        assertEquals(setOf("p1", "p3"), session.state.value.marked)
+        session.chooseMarked("Elijo a Ana y Eva")
+        advanceUntilIdle()
+        assertTrue(avelino.calls.last().endsWith("Choose(refs=[p1, p3])"))
+        val state = session.state.value
+        assertEquals("Elijo a Ana y Eva", state.turns.last().clientText)
+        // The cards leave the thread once chosen.
+        assertNull(state.choosing)
+        assertEquals(emptySet<String>(), state.marked)
+        assertEquals(listOf("Ana", "Eva"), state.chosen.map { it.name })
+        assertEquals(listOf("prof-ana", "prof-eva"), state.dating?.profileIds)
+    }
+
+    @Test fun choosingNoneSendsNothing() = runTest {
+        val avelino = FakeAvelino()
+        avelino.replies += { _, _ -> reply(phase = AvelinoPhase.RECOMENDANDO, recommended = cards) }
+        val session = session(avelino)
+        session.edit("Gotea"); session.send(); advanceUntilIdle()
+        val calls = avelino.calls.size
+        session.chooseMarked("Elijo a")
+        advanceUntilIdle()
+        assertEquals(calls, avelino.calls.size)
+    }
+
+    @Test fun fixingTheDateOpensTheReviewOfThePreparedRequest() = runTest {
+        val prepared = AvelinoRequest("Gotea", "plumbing.leak", "2026-12-01", AvelinoSlot.MANANA, "09:00", "14:00", listOf("prof-ana"))
+        val avelino = FakeAvelino().apply {
+            open = AvelinoConsultation("k1", null, 17, 2, listOf(
+                AvelinoTurn(1, "Gotea", listOf("u1/k1/a.jpg"), "Te propongo", AvelinoPhase.RECOMENDANDO, recommendations = cards),
+                AvelinoTurn(2, "Elijo a Ana", emptyList(), "¿Cuándo?", AvelinoPhase.FECHA,
+                    request = AvelinoRequest("Gotea", "plumbing.leak", profileIds = listOf("prof-ana")))))
+        }
+        avelino.replies += { _, _ -> reply(seq = 3, phase = AvelinoPhase.PREPARADA, request = prepared) }
+        val session = session(avelino)
+        assertNull(session.state.value.prepared)
+        session.act(AvelinoInput.SetDate("2026-12-01", AvelinoSlot.MANANA), clientText = "1 dic. · Mañana (9–14)")
+        advanceUntilIdle()
+        val state = session.state.value
+        assertEquals(prepared, state.prepared)
+        assertTrue(state.reviewing)
+        assertNull(state.dating)
+        assertEquals(listOf("u1/k1/a.jpg"), state.consultaPhotos)
+        assertEquals(listOf("Ana"), state.chosen.map { it.name })
+        session.closeReview()
+        assertFalse(session.state.value.reviewing)
+    }
+
+    @Test fun thePhotosSentToAvelinoStayOnTheDeviceForTheRequests() = runTest {
+        val avelino = FakeAvelino()
+        avelino.replies += { _, _ -> reply() }
+        val session = session(avelino)
+        session.attach { byteArrayOf(7) }
+        advanceUntilIdle()
+        session.send(); advanceUntilIdle()
+        assertArrayEquals(byteArrayOf(7), session.cachedPhoto("u1/new-1/7.jpg"))
+        assertNull(session.cachedPhoto("u1/other.jpg"))
     }
 }

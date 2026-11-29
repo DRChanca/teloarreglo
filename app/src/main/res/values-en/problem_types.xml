@@ -1,0 +1,28 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <!-- Tipos de problema (#104), con el mismo catálogo que private.problem_types(). -->
+    <string name="problem_type_plumbing_leak">Leaks and pipes</string>
+    <string name="problem_type_plumbing_toilet">Cisterns and toilets</string>
+    <string name="problem_type_plumbing_water_heater">Water heater and hot water</string>
+    <string name="problem_type_plumbing_drain">Blockages and drains</string>
+    <string name="problem_type_electrical_fault">Faults and tripping breakers</string>
+    <string name="problem_type_electrical_lighting">Lighting</string>
+    <string name="problem_type_electrical_panel">Fuse box and wiring</string>
+    <string name="problem_type_carpentry_doors">Doors and adjustments</string>
+    <string name="problem_type_carpentry_furniture">Wardrobes and made-to-measure furniture</string>
+    <string name="problem_type_carpentry_wood_floor">Wooden floors</string>
+    <string name="problem_type_painting_rooms">Painting rooms</string>
+    <string name="problem_type_painting_damp">Damp and stains</string>
+    <string name="problem_type_painting_textured_walls">Textured walls and smoothing</string>
+    <string name="problem_type_painting_varnish">Varnishing</string>
+    <string name="problem_type_masonry_bathroom">Bathroom renovation</string>
+    <string name="problem_type_masonry_tiles">Tiles</string>
+    <string name="problem_type_masonry_cracks">Cracks and walls</string>
+    <string name="problem_type_masonry_small_works">Small building jobs</string>
+    <string name="problem_type_general_assembly">Assembly and hanging</string>
+    <string name="problem_type_general_blinds">Blinds</string>
+    <string name="problem_type_general_sealing">Sealing and taps</string>
+    <string name="problem_type_cleaning_post_construction">After building work</string>
+    <string name="problem_type_cleaning_windows">Windows and outdoors</string>
+    <string name="problem_type_cleaning_deep">Deep clean of the home</string>
+    <string name="problem_type_cleaning_upholstery">Upholstery and rugs</string>
+</resources>
