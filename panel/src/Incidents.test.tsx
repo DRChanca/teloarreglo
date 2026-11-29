@@ -44,6 +44,7 @@ function fakeApi(items: IncidentReview[], overrides: Partial<AdminApi> = {}): Ad
     evidenceUrl: vi.fn(async () => "https://example.org/signed"),
     warrantyClaims: vi.fn(async () => []),
     resolveWarrantyClaim: vi.fn(async () => ({ status: "resolved" as const })),
+    revenue: vi.fn(async () => { throw new Error("not used"); }),
     ...overrides,
   };
 }

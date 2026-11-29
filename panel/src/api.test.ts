@@ -20,6 +20,15 @@ describe("Supabase adapter", () => {
     expect(JSON.parse(init.body as string)).toEqual({ p_claim_id: "w1", p_amount_cents: 5000, p_reason: "Trabajo defectuoso" });
   });
 
+  it("reads the revenue figures through the administrators-only RPC", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ mrr_cents: 7500 }),
+      { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = createSupabaseAdminApi("", "", clientWith(fetchMock as unknown as typeof fetch));
+    expect((await api.revenue()).mrr_cents).toBe(7500);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new URL(url).pathname).toBe("/rest/v1/rpc/admin_revenue");
+  });
+
   it("maps an out-of-range warranty amount to its failure", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ code: "22023", message: "invalid_amount" }),
       { status: 400, headers: { "Content-Type": "application/json" } }));
