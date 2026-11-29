@@ -3,7 +3,7 @@
 -- 2030-01-15 is a Tuesday; Madrid is UTC+1 then (09:00–14:00 local = 08:00–13:00Z).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(32);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33892', 'Prueba Cobertura', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -83,6 +83,96 @@ select public.admin_settle_incident((select absent from inc), 'refund', null, 85
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000910201","role":"authenticated"}',true);
 select is((select count(*)::integer from public.payment_movements m where m.appointment_id = (select absent from ids)
  and m.concept = 'compensation'), 1, 'the compensation is paid once, however the decision is repeated or settled');
+
+-- Warranty claim: only the client, only integrated payment, at most 30 days after the close, one open per appointment.
+select public.send_text((select conversation_id from public.appointments where id = (select warranty from ids)),
+ '60000000-0000-0000-0000-000000910201', 'Foto de la gotera');
+create function pg_temp.claim(p_appointment uuid, p_request text, p_description text default 'Vuelve a gotear',
+    p_messages uuid[] default '{}', p_ack boolean default true) returns jsonb language sql as $$
+    select public.open_warranty_claim(p_appointment, p_request::uuid, p_description, p_messages, p_ack) $$;
+select throws_ok($$select pg_temp.claim((select direct from ids), '80000000-0000-0000-0000-000000910201')$$,
+ 'PT409', 'not_integrated', 'a direct-payment appointment has no warranty');
+select throws_ok($$select pg_temp.claim((select old from ids), '80000000-0000-0000-0000-000000910202')$$,
+ 'PT409', 'warranty_expired', 'more than 30 days after the close there is no warranty');
+select throws_ok($$select pg_temp.claim((select open from ids), '80000000-0000-0000-0000-000000910203')$$,
+ 'PT409', 'incompatible_state', 'only a closed appointment has a warranty');
+select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910204', '   ')$$,
+ '22023', 'invalid_claim', 'a description is required');
+select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910204', 'X', '{}', false)$$,
+ '22023', 'visibility_not_acknowledged', 'evidence is sent only after the visibility notice');
+select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910204', 'X',
+ array['99999999-0000-0000-0000-000000910299'::uuid])$$,
+ '42501', 'permission_denied', 'only messages of the appointment''s conversation are evidence');
+select is((select c->>'status' || '/' || jsonb_array_length(c->'evidence') || '/' || (c->'evidence'->0->>'message_body')
+ from pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910205', 'Vuelve a gotear',
+ array[(select id from public.chat_messages where body = 'Foto de la gotera')]) c), 'open/1/Foto de la gotera',
+ 'the client opens a claim with a description and chat messages as evidence');
+select is(pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910205')->>'id',
+ (select id::text from public.warranty_claims where appointment_id = (select warranty from ids)),
+ 'retrying the same key returns the same claim');
+select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910206')$$,
+ 'PT409', 'claim_open', 'only one open claim per appointment');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000910202","role":"authenticated"}',true);
+select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910207')$$,
+ '42501', 'permission_denied', 'the professional cannot open a warranty claim');
+select is((select count(*)::integer from public.warranty_claims), 1, 'the professional sees the claim on its appointment');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000910203","role":"authenticated"}',true);
+select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910208')$$,
+ '42501', 'permission_denied', 'a third account cannot open a claim');
+select is((select count(*)::integer from public.warranty_claims), 0, 'nor read it');
+
+-- Resolution: only administration, amount 0..work, mandatory reason, immutable; paid by the fondo even into the red.
+reset role;
+create temp table claim on commit drop as select id from public.warranty_claims where appointment_id = (select warranty from ids);
+grant select on claim to authenticated;
+set local role authenticated;
+select throws_ok($$select public.admin_warranty_claims('open')$$, '42501', 'permission_denied', 'a third account gets no list');
+select throws_ok($$select public.admin_resolve_warranty_claim((select id from claim), 8500, 'Yo')$$,
+ '42501', 'permission_denied', 'a third account cannot resolve');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000910201","role":"authenticated"}',true);
+select throws_ok($$select public.admin_resolve_warranty_claim((select id from claim), 8500, 'Yo')$$,
+ '42501', 'permission_denied', 'the client cannot resolve its own claim');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000910204","role":"authenticated"}',true);
+select is((select r->>'description' || '/' || (r->'payment'->>'work_cents') || '/' || jsonb_array_length(r->'evidence')
+ || '/' || (r->'appointment'->>'stage') from jsonb_array_elements(public.admin_warranty_claims('open')) r
+ where r->>'id' = (select id::text from claim)), 'Vuelve a gotear/8500/1/completed',
+ 'administration lists the claim with the work amount, the evidence and the appointment');
+select throws_ok($$select public.admin_resolve_warranty_claim((select id from claim), 8500, ' ')$$,
+ '22023', 'reason_required', 'a reason is required');
+select throws_ok($$select public.admin_resolve_warranty_claim((select id from claim), 8501, 'Trabajo defectuoso')$$,
+ '22023', 'invalid_amount', 'never more than the work');
+select throws_ok($$select public.admin_resolve_warranty_claim((select id from claim), -1, 'Trabajo defectuoso')$$,
+ '22023', 'invalid_amount', 'never a negative amount');
+create temp table fund_before on commit drop as select public.admin_protection_fund() f;
+select is((select r->>'status' || '/' || (r->>'amount_cents') || '/' || (r->>'reason')
+ from public.admin_resolve_warranty_claim((select id from claim), 8500, 'Trabajo defectuoso') r),
+ 'resolved/8500/Trabajo defectuoso', 'administration pays the whole work back');
+select is((select ((select f->>'balance_cents' from fund_before)::integer - (f->>'balance_cents')::integer) || '/'
+ || ((f->>'warranty_cents')::integer - (select f->>'warranty_cents' from fund_before)::integer) || '/' || ((f->>'balance_cents')::integer < 0)
+ from (select public.admin_protection_fund() f) x), '8500/8500/true',
+ 'the fondo pays the warranty and may end up negative');
+select is(public.admin_resolve_warranty_claim((select id from claim), 8500, 'Trabajo defectuoso')->>'status', 'resolved',
+ 'repeating the same resolution returns it');
+select throws_ok($$select public.admin_resolve_warranty_claim((select id from claim), 0, 'Otra idea')$$,
+ 'PT409', 'decision_already_recorded', 'an executed resolution is never changed');
+reset role;
+select throws_ok($$update public.warranty_claims set amount_cents = 1 where id = (select id from claim)$$,
+ '42501', 'warranty_resolution_locked', 'not even trusted SQL edits a resolution');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000910201","role":"authenticated"}',true);
+select is((select p.delivered_cents || '/' || (select string_agg(m.concept || ':' || m.kind || ':' || m.amount_cents, ','
+ order by m.created_at, m.concept desc) from public.payment_movements m where m.appointment_id = p.appointment_id)
+ from public.appointment_payments p where p.appointment_id = (select warranty from ids)),
+ '8500/work:paid:8500,protection:paid:425,work:delivered:8500,warranty:refunded:8500',
+ 'the warranty is paid by the fondo: the professional keeps what was delivered');
+reset role;
+select is((select string_agg(recipient_id::text, ',' order by recipient_id) from private.notices
+ where payload->>'appointment_id' = (select warranty::text from ids) and payload->>'event' = 'warranty_resolved'),
+ '00000000-0000-0000-0000-000000910201,00000000-0000-0000-0000-000000910202',
+ 'client and professional are told about the resolution');
+set local role authenticated;
+select is((select count(*)::integer from public.appointments a where a.id = (select warranty from ids) and a.stage = 'completed'), 1,
+ 'the appointment stays closed');
 
 reset role;
 select * from finish();
