@@ -1,0 +1,15 @@
+{
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.49.4"
+  },
+  "test": {
+    "permissions": {
+      "read": [
+        "../../migrations"
+      ]
+    }
+  },
+  "tasks": {
+    "test": "deno test -P"
+  }
+}

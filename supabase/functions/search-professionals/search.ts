@@ -3,35 +3,18 @@
 // «Destacado» of the concejo's work zone first. searchByRings/featuredFirst (H3 rings over the
 // covering profiles, from spikes/h3-busqueda) are kept with their tests for a larger catalogue.
 import { cellToBoundary, cellToLatLng, gridDisk, gridRingUnsafe, latLngToCell } from "h3-js";
+import { compareByDistance as compare, distanceM, type ZoneCandidate } from "../_shared/catalogue.ts";
+
+export { distanceBand, distanceM, DISTANCE_STEP_M, type ZoneCandidate } from "../_shared/catalogue.ts";
 
 export const RESOLUTION = 6;
 export const CELL_BUDGET = 1000;
-/** Shown distances are rounded up to this step so a home cannot be triangulated. */
-export const DISTANCE_STEP_M = 500;
 
 export interface Candidate { profile_id: string; lat: number; lng: number; h3_cell: string }
 /** Covering approved profiles in the given cells; null means all of them. */
 export type Lookup = (cells: string[] | null) => Promise<Candidate[]>;
 export interface Ranked { profile_id: string; distance_m: number }
 export interface Search { results: Ranked[]; method: "h3" | "coverage"; rings: number; cells: number }
-
-const EARTH_RADIUS_M = 6_371_008.8;
-
-export function distanceM(aLat: number, aLng: number, bLat: number, bLng: number): number {
-  const rad = Math.PI / 180;
-  const h = Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
-    Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLng - aLng) * rad) / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
-/** Public distance band: ceil to DISTANCE_STEP_M, never below one step. */
-export function distanceBand(distance: number): number {
-  return Math.max(DISTANCE_STEP_M, Math.ceil(distance / DISTANCE_STEP_M) * DISTANCE_STEP_M);
-}
-
-function compare(a: Ranked, b: Ranked): number {
-  return a.distance_m - b.distance_m || (a.profile_id < b.profile_id ? -1 : a.profile_id > b.profile_id ? 1 : 0);
-}
 
 function ring(origin: string, k: number): string[] {
   if (k === 0) return [origin];
@@ -109,10 +92,6 @@ export function featuredFirst(featured: Ranked[], ranked: Ranked[], limit: numbe
   ].slice(0, limit);
 }
 
-/** `response_band`: «Tiempo de respuesta» (#80), computed by Postgres; passed through, never used to rank. */
-export interface ZoneCandidate {
-  profile_id: string; lat: number; lng: number; in_zone: boolean; featured: boolean; response_band: string | null;
-}
 export interface Listed extends Placed { in_zone: boolean; response_band: string | null }
 
 /**
