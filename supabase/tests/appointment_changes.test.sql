@@ -95,7 +95,7 @@ select is((select paid_cents || '/' || pending_cents || '/' || refunded_cents ||
 select is(public.accept_change((select id from public.appointment_changes where scope = 'Repair v3'))->>'status', 'accepted',
  'accepting again returns the same result');
 select is((select array_agg(kind || ':' || amount_cents order by created_at) from public.payment_movements
- where appointment_id = (select repair from ids)), array['paid:8500', 'paid:3500'],
+ where concept = 'work' and appointment_id = (select repair from ids)), array['paid:8500', 'paid:3500'],
  'retries never repeat the difference');
 
 -- Moving to an occupied hour fails and keeps the whole previous appointment.
@@ -136,7 +136,7 @@ select is((select paid_cents || '/' || pending_cents || '/' || refunded_cents ||
  from public.appointment_payments where appointment_id = (select repair from ids)), '12000/7000/5000/7000',
  'the difference is refunded (simulated)');
 select is((select array_agg(kind || ':' || amount_cents order by created_at) from public.payment_movements
- where appointment_id = (select repair from ids)), array['paid:8500', 'paid:3500', 'refunded:5000'],
+ where concept = 'work' and appointment_id = (select repair from ids)), array['paid:8500', 'paid:3500', 'refunded:5000'],
  'one refund movement');
 
 -- Address: the professional cannot replace it; it can ask for a correction, and the client changes it.

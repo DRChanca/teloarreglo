@@ -89,7 +89,7 @@ create temp table review on commit drop as select r from jsonb_array_elements(pu
 select is((select count(*)::integer from review), 6, 'the administrator lists the six open incidents');
 select is((select r->'conditions'->>'scope' || '/' || (r->'conditions'->>'amount_cents') || '/' || (r->'payment'->>'pending_cents')
  || '/' || jsonb_array_length(r->'movements') || '/' || (r->'movements'->0->>'kind') || '/' || (r->'appointment'->>'stage')
- from review where r->>'id' = (select quality::text from inc)), 'Scope 1/8500/8500/1/paid/done',
+ from review where r->>'id' = (select quality::text from inc)), 'Scope 1/8500/8500/2/paid/done',
  'accepted conditions, balance, movements and current stage are shown');
 select is((select r->>'opened_by_role' || '/' || jsonb_array_length(r->'evidence') || '/' || (r->'evidence'->0->>'message_body')
  || '/' || (r->'evidence'->0->>'author_role') || '/' || (r->>'can_settle')
@@ -128,7 +128,7 @@ set local role postgres;
 select is((select paid_cents || '/' || pending_cents || '/' || refunded_cents || '/' || delivered_cents
  from public.appointment_payments where appointment_id = (select quality from ids)), '8500/0/3000/5500', 'the balance adds up');
 select is((select string_agg(kind || ':' || amount_cents || ':' || coalesce(actor_id::text, '-'), ',' order by created_at, kind)
- from public.payment_movements where appointment_id = (select quality from ids) and kind <> 'paid'),
+ from public.payment_movements where concept = 'work' and appointment_id = (select quality from ids) and kind <> 'paid'),
  'refunded:3000:00000000-0000-0000-0000-000000310104,delivered:5500:00000000-0000-0000-0000-000000310104',
  'one refund and one delivery, recorded with the administrator as actor');
 select is((select stage || '/' || completion from public.appointments where id = (select quality from ids)),
@@ -143,7 +143,7 @@ select is(public.admin_settle_incident((select quality from inc), 'split', 3000,
 select throws_ok($$select public.admin_settle_incident((select quality from inc), 'refund', null, 0, 'Otra idea')$$,
  'PT409', 'decision_already_recorded', 'an executed settlement cannot be changed');
 set local role postgres;
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select quality from ids)), 3,
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select quality from ids)), 3,
  'no duplicate movements');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000310101","role":"authenticated"}',true);
@@ -190,7 +190,7 @@ select is((select r->>'settlement_refunded_cents' || '/' || (r->>'settlement_del
 set local role postgres;
 select is((select pending_cents || '/' || refunded_cents || '/' || delivered_cents from public.appointment_payments
  where appointment_id = (select cancel from ids)), '0/8500/0', 'everything refunded, nothing delivered');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select cancel from ids)
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select cancel from ids)
  and kind = 'delivered'), 0, 'no delivery movement');
 select is((select stage || '/' || completion || '/' || (done_at is null) from public.appointments
  where id = (select cancel from ids)), 'completed/administration/true', 'a started job is closed by administration');
