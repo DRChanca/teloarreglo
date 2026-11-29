@@ -9,8 +9,27 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Plans (#92): each one includes everything of the previous one. Simulated, changed at once, never charged. */
+@Serializable
+enum class Plan {
+    @SerialName("free") FREE,
+    @SerialName("pro") PRO,
+    @SerialName("assistant") ASSISTANT;
+
+    val wire: String get() = name.lowercase()
+    fun includes(other: Plan): Boolean = ordinal >= other.ordinal
+}
+
+/** One column of the comparison table: price in integer cents and benefit keys. */
+@Serializable
+data class PlanOffer(
+    @SerialName("id") val plan: Plan,
+    @SerialName("price_cents") val priceCents: Int,
+    val benefits: List<String> = emptyList(),
+)
+
 /**
- * Optional 5 €/month subscription as a simulated scene (#33). The server never charges and
+ * Optional subscription as a simulated scene (#33, plans #92). The server never charges and
  * stores no payment data; `featuredZones` is the approved coverage where a «Destacado» could
  * appear, so promotion never reaches an unreviewed profile or a concejo outside coverage.
  */
@@ -23,7 +42,12 @@ data class Subscription(
     val simulated: Boolean,
     val charged: Boolean = false,
     @SerialName("featured_zones") val featuredZones: List<Coverage> = emptyList(),
-)
+    /** Absent from older servers: then the simulated flag means Pro. */
+    @SerialName("plan") private val rawPlan: Plan? = null,
+    val plans: List<PlanOffer> = emptyList(),
+) {
+    val plan: Plan get() = rawPlan ?: if (simulated) Plan.PRO else Plan.FREE
+}
 
 /** ACCESS: session or role problem. UNCONFIRMED: the change may not have been saved. */
 enum class SubscriptionFailure { ACCESS, UNCONFIRMED }
@@ -34,6 +58,8 @@ interface Subscriptions {
     suspend fun mine(): Subscription?
     /** Turns the simulation on or off. Idempotent; never charges. */
     suspend fun simulate(active: Boolean): Subscription
+    /** Changes the plan at once (#92). Idempotent; never charges. */
+    suspend fun setPlan(plan: Plan): Subscription
 }
 
 class SupabaseSubscriptions(private val client: SupabaseClient) : Subscriptions {
@@ -44,6 +70,10 @@ class SupabaseSubscriptions(private val client: SupabaseClient) : Subscriptions 
 
     override suspend fun simulate(active: Boolean): Subscription = mapped {
         client.postgrest.rpc("simulate_subscription", buildJsonObject { put("p_active", active) }).decodeAs<Subscription>()
+    }
+
+    override suspend fun setPlan(plan: Plan): Subscription = mapped {
+        client.postgrest.rpc("set_my_plan", buildJsonObject { put("p_plan", plan.wire) }).decodeAs<Subscription>()
     }
 
     private inline fun <T> mapped(block: () -> T): T = try { block() } catch (error: RestException) {

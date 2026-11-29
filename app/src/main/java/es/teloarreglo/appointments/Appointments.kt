@@ -170,6 +170,8 @@ data class Appointment(
     @SerialName("appointment_changes") private val rawChanges: List<AppointmentChange> = emptyList(),
     /** Incidents of this appointment with their evidence (#26), oldest first. */
     @SerialName("incidents") private val rawIncidents: List<Incident> = emptyList(),
+    /** Confirmación de visita (#92) about the current start; the server hides one about an older start. */
+    @SerialName("visit_confirmations") val visitConfirmation: VisitConfirmation? = null,
     /** Filled by [Appointments.list] from `appointment_places`; null until the server has answered. */
     @Transient val place: AppointmentPlace? = null,
 ) {
@@ -527,7 +529,7 @@ private const val READABLE_COLUMNS = "id,conversation_id,profile_id,client_id,pr
 class SupabaseAppointments(private val client: SupabaseClient) : Appointments {
     override suspend fun list(conversationId: String): List<Appointment> = mapped {
         val rows = client.postgrest["appointments"].select(Columns.raw("$READABLE_COLUMNS,appointment_proposals(*),appointment_payments(*),appointment_changes(*)," +
-            "incidents(*,incident_evidence(*))")) {
+            "incidents(*,incident_evidence(*)),visit_confirmations(*)")) {
             filter { eq("conversation_id", conversationId) }
             order("created_at", Order.DESCENDING)
         }.decodeList<Appointment>()

@@ -50,6 +50,8 @@ fun ChatRoute(
     attachments: ChatAttachments? = null,
     evidence: ChatEvidenceLink? = null,
     onBrowse: (() -> Unit)? = null,
+    /** Asistente of Pro Asistente (#92): «Borrador» for the professional; null hides it. */
+    assistant: es.teloarreglo.assistant.Assistant? = null,
 ) {
     var failed by remember(profileId) { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
@@ -63,7 +65,7 @@ fun ChatRoute(
             }
         }
     }
-    if (profileId == null) ChatScreen(chat, accountId, conversation, onOpened, onBack, appointmentsSlot, attachments, evidence, onBrowse)
+    if (profileId == null) ChatScreen(chat, accountId, conversation, onOpened, onBack, appointmentsSlot, attachments, evidence, onBrowse, assistant)
     else {
         BackHandler(onBack = onBack)
         Surface(Modifier.fillMaxSize()) {
@@ -92,6 +94,7 @@ fun ChatScreen(
     evidence: ChatEvidenceLink? = null,
     /** Opens the catalogue from an empty inbox (#47); null shows only the sentence. */
     onBrowse: (() -> Unit)? = null,
+    assistant: es.teloarreglo.assistant.Assistant? = null,
 ) {
     BackHandler(onBack = onBack)
     var selection by rememberSaveable(accountId, conversation?.id, stateSaver = MessageSelectionSaver) {
@@ -382,6 +385,13 @@ fun ChatScreen(
                 }
                 if (attachments != null) ChatAttachmentControls(attachments, accountId, conversation.id, outboxReady) { sent ->
                     messages = (messages + sent).distinctBy { it.id }.sortedWith(compareBy({ it.createdAt }, { it.id }))
+                }
+                // «Borrador» (#92): fills the editable box; the professional edits and sends it.
+                if (assistant != null && conversation.professionalId == accountId) {
+                    AssistantDraftButton(assistant, conversation.id, es.teloarreglo.assistant.DraftKind.MESSAGE,
+                        enabled = outboxReady && requestId == null && !sending) { draft ->
+                        text = es.teloarreglo.assistant.composerWithDraft(text, draft)
+                    }
                 }
                 OutlinedTextField(text, { if (it.length <= 4000) text = it },
                     enabled = outboxReady && requestId == null && !sending,

@@ -1,5 +1,6 @@
 package es.teloarreglo
 
+import es.teloarreglo.subscription.Plan
 import es.teloarreglo.subscription.SubscriptionFailure
 import es.teloarreglo.subscription.SubscriptionException
 import es.teloarreglo.subscription.SupabaseSubscriptions
@@ -19,6 +20,10 @@ import org.junit.Test
 class SubscriptionTest {
     private val offer = """{"profile_id":"p","price_cents":500,"currency":"EUR","period":"month",
         "simulated":%s,"charged":false,"featured_zones":[{"code":"33044","name":"Oviedo"}]}"""
+    private val plans = """{"profile_id":"p","plan":"%s","price_cents":1500,"currency":"EUR","period":"month",
+        "simulated":true,"charged":false,"featured_zones":[],
+        "plans":[{"id":"free","price_cents":0,"benefits":[]},{"id":"pro","price_cents":500,"benefits":["featured","statistics"]},
+        {"id":"assistant","price_cents":1500,"benefits":["featured","statistics","analytics","assistant","visit_confirmation"]}]}"""
 
     private fun client(status: HttpStatusCode, body: String, check: (String, String) -> Unit = { _, _ -> }) =
         createSupabaseClient("https://subscription.example.org", "public-key") {
@@ -75,5 +80,39 @@ class SubscriptionTest {
             val error = runCatching { SupabaseSubscriptions(client).simulate(false) }.exceptionOrNull()
             assertEquals(SubscriptionFailure.UNCONFIRMED, (error as SubscriptionException).failure)
         } finally { client.close() }
+    }
+
+    @Test fun theReadingCarriesThePlanAndEveryPlanWithItsPriceAndBenefits() = runTest {
+        val client = client(HttpStatusCode.OK, plans.format("assistant"))
+        try {
+            val subscription = SupabaseSubscriptions(client).mine()!!
+            assertEquals(Plan.ASSISTANT, subscription.plan)
+            assertEquals(listOf(0, 500, 1500), subscription.plans.map { it.priceCents })
+            assertEquals(listOf(Plan.FREE, Plan.PRO, Plan.ASSISTANT), subscription.plans.map { it.plan })
+            assertTrue("visit_confirmation" in subscription.plans.last().benefits)
+        } finally { client.close() }
+    }
+
+    @Test fun anOlderReadingWithoutPlanFollowsTheSimulatedFlag() = runTest {
+        val client = client(HttpStatusCode.OK, offer.format("true"))
+        try { assertEquals(Plan.PRO, SupabaseSubscriptions(client).mine()!!.plan) } finally { client.close() }
+    }
+
+    @Test fun choosingAPlanSendsOnlyThePlan() = runTest {
+        var sent = ""
+        val client = client(HttpStatusCode.OK, plans.format("pro")) { path, body ->
+            assertEquals("/rest/v1/rpc/set_my_plan", path); sent = body
+        }
+        try {
+            assertEquals(Plan.PRO, SupabaseSubscriptions(client).setPlan(Plan.PRO).plan)
+            assertEquals("""{"p_plan":"pro"}""", sent)
+        } finally { client.close() }
+    }
+
+    @Test fun eachPlanIncludesThePreviousOne() {
+        assertTrue(Plan.ASSISTANT.includes(Plan.PRO))
+        assertTrue(Plan.PRO.includes(Plan.FREE))
+        assertFalse(Plan.PRO.includes(Plan.ASSISTANT))
+        assertFalse(Plan.FREE.includes(Plan.PRO))
     }
 }

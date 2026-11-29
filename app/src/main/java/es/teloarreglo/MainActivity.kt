@@ -249,11 +249,12 @@ class MainActivity : AppCompatActivity() {
                                             mapsReady = deviceMapAvailability(this@MainActivity) == es.teloarreglo.search.MapAvailability.READY,
                                             home = home),
                                         incidentTools = app.incidents?.let { IncidentTools(it, app.chatAttachments) },
-                                        reviews = app.reviews, zones = app.workZones, arrivals = app.arrivals)
+                                        reviews = app.reviews, zones = app.workZones, arrivals = app.arrivals,
+                                        assistant = app.assistant, visitConfirmations = app.visitConfirmations)
                                 } },
                                 attachments = app.chatAttachments,
                                 evidence = app.incidents?.let { remember(it) { ChatEvidenceLink(it, app.applicationScope) } },
-                                onBrowse = { nav = nav.open(Tab.HOME) })
+                                onBrowse = { nav = nav.open(Tab.HOME) }, assistant = app.assistant)
                         }
                         MainScreen.ACCESS, MainScreen.EMAIL_LINK -> AccessScreen(app.identity, changeLanguage,
                             onLeaveLink = {
@@ -264,7 +265,7 @@ class MainActivity : AppCompatActivity() {
                             onProfile = { nav = nav.showProfile(it) },
                             operationScope = app.applicationScope,
                             googleAuth = app.googleAuth, profileReviews = app.profileReviews,
-                            subscriptions = app.subscriptions, agenda = app.agenda,
+                            subscriptions = app.subscriptions, statistics = app.statistics, agenda = app.agenda,
                             nameSlot = nameSession?.let { session -> { AccountNameCard(session, app.applicationScope) } },
                             phoneSlot = phoneSession?.let { session -> { ContactPhoneCard(session, app.applicationScope) } },
                             homeSlot = homeSession?.let { session -> { HomeSummaryCard(session, onChange = { nav = nav.editHome() }) } },

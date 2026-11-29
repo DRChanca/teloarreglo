@@ -34,15 +34,22 @@ data class Notice(
 /** What a notice is about, independent of language. Unknown future events keep a generic topic. */
 enum class NoticeTopic {
     MESSAGE, REQUEST, PROPOSAL, REJECTED, CONFIRMED, CHANGE, CHANGE_DECIDED, PROFESSIONAL_NEAR, STARTED, CANCELLED, DONE,
-    REMINDER, COMPLETED, INCIDENT, REVIEW, APPOINTMENT_OTHER, PROFILE_APPROVED, PROFILE_REJECTED, CALL_CLIENT, OTHER,
+    REMINDER, COMPLETED, INCIDENT, REVIEW, APPOINTMENT_OTHER, PROFILE_APPROVED, PROFILE_REJECTED, CALL_CLIENT,
+    VISIT_CONFIRMATION, CLIENT_CONFIRMED, OTHER,
 }
 
 /** Kind of the «Aviso para llamar» (#77): one hour before a confirmed appointment, to its professional. */
 const val CALL_CLIENT_KIND = "call_client"
 
+/** Confirmación de visita (#92): «¿Estarás en casa?» to the client, and «El cliente confirmó» to the professional. */
+const val VISIT_CONFIRMATION_KIND = "visit_confirmation"
+const val CLIENT_CONFIRMED_KIND = "client_confirmed"
+
 fun topicOf(kind: String, event: String?): NoticeTopic = when (kind) {
     "message" -> NoticeTopic.MESSAGE
     CALL_CLIENT_KIND -> NoticeTopic.CALL_CLIENT
+    VISIT_CONFIRMATION_KIND -> NoticeTopic.VISIT_CONFIRMATION
+    CLIENT_CONFIRMED_KIND -> NoticeTopic.CLIENT_CONFIRMED
     "profile_review" -> if (event == "approved") NoticeTopic.PROFILE_APPROVED else NoticeTopic.PROFILE_REJECTED
     "appointment" -> when {
         event == "requested" -> NoticeTopic.REQUEST

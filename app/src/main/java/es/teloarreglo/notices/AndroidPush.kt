@@ -98,6 +98,8 @@ fun topicText(topic: NoticeTopic): Int = when (topic) {
     NoticeTopic.PROFILE_APPROVED -> R.string.notices_topic_profile_approved
     NoticeTopic.PROFILE_REJECTED -> R.string.notices_topic_profile_rejected
     NoticeTopic.CALL_CLIENT -> R.string.notices_topic_call_client
+    NoticeTopic.VISIT_CONFIRMATION -> R.string.notices_topic_visit_confirmation
+    NoticeTopic.CLIENT_CONFIRMED -> R.string.notices_topic_client_confirmed
     NoticeTopic.OTHER -> R.string.notices_topic_other
 }
 

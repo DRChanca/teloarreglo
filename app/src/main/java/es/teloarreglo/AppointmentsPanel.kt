@@ -65,6 +65,10 @@ fun AppointmentsPanel(
     zones: WorkZones? = null,
     /** Ventana de llegada on the client's confirmed appointment (#84); null hides it. */
     arrivals: es.teloarreglo.appointments.Arrivals? = null,
+    /** Asistente of Pro Asistente (#92): fills the proposal form; null hides «Borrador». */
+    assistant: es.teloarreglo.assistant.Assistant? = null,
+    /** Confirmación de visita (#92): the client's answer; null hides the block. */
+    visitConfirmations: es.teloarreglo.appointments.VisitConfirmations? = null,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var list by remember(conversation.id) { mutableStateOf<List<Appointment>?>(null) }
@@ -120,6 +124,8 @@ fun AppointmentsPanel(
                         style = MaterialTheme.typography.labelLarge)
                 }
             }
+            if (visitConfirmations != null) VisitConfirmationBlock(latest, isClient, visitConfirmations, scope,
+                onChanged = { refresh++ }, onReschedule = { sheet = "change:${latest.id}" })
         }
     }
     val shown = sheet ?: return
@@ -138,7 +144,7 @@ fun AppointmentsPanel(
                         onDone = { refresh++; sheet = "list" },
                         zoneLine = zones?.let { z -> { lat, lng -> RequestZoneLine(z, publicZone, lat, lng) } })
                     shown.startsWith("propose:") -> current.firstOrNull { it.id == shown.removePrefix("propose:") }
-                        ?.let { ProposalForm(appointments, it, scope, current, onDone = { refresh++; sheet = "list" }) }
+                        ?.let { ProposalForm(appointments, it, scope, current, onDone = { refresh++; sheet = "list" }, assistant = assistant) }
                     shown.startsWith("change:") -> current.firstOrNull { it.id == shown.removePrefix("change:") }
                         ?.let { ChangeForm(appointments, it, accountId, scope, current, pins.mapsReady,
                             onDone = { refresh++; sheet = "list" }) }
@@ -680,6 +686,7 @@ internal fun PointFromLine(from: PointFrom?, tag: String) {
 private fun ProposalForm(
     appointments: Appointments, appointment: Appointment, scope: CoroutineScope,
     known: List<Appointment>, onDone: () -> Unit,
+    assistant: es.teloarreglo.assistant.Assistant? = null,
 ) {
     val zone = ZoneId.systemDefault()
     val requested = appointment.requestedStart.atZone(zone)
@@ -713,6 +720,17 @@ private fun ProposalForm(
     Text(stringResource(R.string.appointment_unreserved), style = MaterialTheme.typography.bodySmall)
     // The prices the client saw when asking, not the profile's current ones.
     KeptPrices(appointment)
+    // «Borrador» (#92): scope, price and time from the conversation, photos, prices and free agenda; nothing is sent.
+    if (assistant != null) AssistantDraftButton(assistant, appointment.conversationId,
+        es.teloarreglo.assistant.DraftKind.PROPOSAL, enabled = editable) { draft ->
+        es.teloarreglo.assistant.proposalFormFill(draft, zone)?.let { fill ->
+            scopeText = fill.scope
+            fill.amount?.let { amount = it }
+            fill.date?.let { dateText = it }
+            fill.start?.let { start = it }
+            minutes = fill.minutes
+        }
+    }
     OutlinedTextField(scopeText, { if (it.length <= 2000) scopeText = it }, enabled = editable, minLines = 2,
         label = { Text(stringResource(R.string.appointment_scope)) }, modifier = Modifier.fillMaxWidth().testTag("proposal_scope"))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

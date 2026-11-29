@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import es.teloarreglo.catalogue.Coverage
+import es.teloarreglo.subscription.Plan
+import es.teloarreglo.subscription.PlanOffer
 import es.teloarreglo.subscription.Subscription
 import es.teloarreglo.subscription.SubscriptionException
 import es.teloarreglo.subscription.SubscriptionFailure
@@ -24,14 +26,17 @@ class SubscriptionUiTest {
     @get:Rule val compose = createComposeRule()
 
     private class FakeSubscriptions(var zones: List<Coverage> = listOf(Coverage("33044", "Oviedo"))) : Subscriptions {
-        var simulated = false
-        val calls = mutableListOf<Boolean>()
+        var plan = Plan.FREE
+        val calls = mutableListOf<Plan>()
         var failNext: SubscriptionFailure? = null
-        override suspend fun mine() = Subscription("p", 500, "EUR", "month", simulated, false, zones)
-        override suspend fun simulate(active: Boolean): Subscription {
-            calls += active
+        override suspend fun mine() = Subscription("p", 0, "EUR", "month", plan != Plan.FREE, false, zones, plan, listOf(
+            PlanOffer(Plan.FREE, 0), PlanOffer(Plan.PRO, 500, listOf("featured", "statistics")),
+            PlanOffer(Plan.ASSISTANT, 1500, listOf("featured", "statistics", "analytics", "assistant", "visit_confirmation"))))
+        override suspend fun simulate(active: Boolean) = setPlan(if (active) Plan.PRO else Plan.FREE)
+        override suspend fun setPlan(plan: Plan): Subscription {
+            calls += plan
             failNext?.let { failNext = null; throw SubscriptionException(it, RuntimeException()) }
-            simulated = active
+            this.plan = plan
             return mine()
         }
     }
@@ -41,33 +46,33 @@ class SubscriptionUiTest {
         Column(Modifier.verticalScroll(rememberScrollState())) { SubscriptionCard(subscriptions) }
     }
 
-    @Test fun theSceneShowsPriceBenefitsAndWhatTheFreeProfileKeeps() {
+    @Test fun theSceneShowsThePlanTableAndWhatTheFreeProfileKeeps() {
         show(FakeSubscriptions())
         compose.onNodeWithTag("subscription_open").performClick()
-        compose.onNodeWithTag("subscription_benefits").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("subscription_plans").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("subscription_free_keeps").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("subscription_featured_zones").assertTextContains("Oviedo", substring = true)
         compose.onNodeWithTag("subscription_state").assertExists()
     }
 
-    @Test fun tryingAndCancellingTheSimulationNeverAsksForPaymentData() {
+    @Test fun changingPlanAtOnceNeverAsksForPaymentData() {
         val fake = FakeSubscriptions()
         show(fake)
         compose.onNodeWithTag("subscription_open").performClick()
-        compose.onNodeWithTag("subscription_toggle").performScrollTo().performClick()
-        compose.waitUntil { fake.simulated }
-        compose.onNodeWithTag("subscription_toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("subscription_plan_assistant").performScrollTo().performClick()
+        compose.waitUntil { fake.plan == Plan.ASSISTANT }
+        compose.onNodeWithTag("subscription_plan_free").performScrollTo().performClick()
         compose.waitUntil { fake.calls.size == 2 }
-        assertEquals(listOf(true, false), fake.calls)
+        assertEquals(listOf(Plan.ASSISTANT, Plan.FREE), fake.calls)
     }
 
     @Test fun anUnconfirmedChangeIsNotShownAsActive() {
         val fake = FakeSubscriptions().apply { failNext = SubscriptionFailure.UNCONFIRMED }
         show(fake)
         compose.onNodeWithTag("subscription_open").performClick()
-        compose.onNodeWithTag("subscription_toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("subscription_plan_pro").performScrollTo().performClick()
         compose.onNodeWithTag("subscription_error").assertExists()
-        assertEquals(false, fake.simulated)
+        assertEquals(Plan.FREE, fake.plan)
     }
 
     @Test fun anUnpublishedProfileIsToldThereAreNoDestacadoZonesYet() {

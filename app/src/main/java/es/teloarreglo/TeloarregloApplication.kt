@@ -29,6 +29,7 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.compose.auth.ComposeAuth
 import io.github.jan.supabase.compose.auth.composeAuth
 import io.github.jan.supabase.compose.auth.googleNativeLogin
@@ -140,6 +141,19 @@ class TeloarregloApplication : Application() {
     val arrivals: es.teloarreglo.appointments.Arrivals? by lazy { client?.let { es.teloarreglo.appointments.SupabaseArrivals(it) } }
     /** Simulated optional subscription (#33); never charges. */
     val subscriptions: es.teloarreglo.subscription.Subscriptions? by lazy { client?.let { es.teloarreglo.subscription.SupabaseSubscriptions(it) } }
+    /** Ajustes › Estadísticas (#92): Estadísticas and Analíticas del negocio of the own profile. */
+    val statistics: es.teloarreglo.statistics.StatisticsSource? by lazy { client?.let { es.teloarreglo.statistics.SupabaseStatistics(it) } }
+    /** Asistente of Pro Asistente (#92): drafts through the Edge Function `assistant-draft`, never sent by itself. */
+    val assistant: es.teloarreglo.assistant.Assistant? by lazy {
+        client?.let { c ->
+            es.teloarreglo.assistant.HttpAssistant(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, HttpClient(OkHttp),
+                token = { c.auth.currentAccessTokenOrNull() }, quotaReader = { es.teloarreglo.assistant.readAssistantQuota(c) })
+        }
+    }
+    /** Confirmación de visita (#92): the client's answer to «¿Estarás en casa?». */
+    val visitConfirmations: es.teloarreglo.appointments.VisitConfirmations? by lazy {
+        client?.let { es.teloarreglo.appointments.SupabaseVisitConfirmations(it) }
+    }
     /** Nearby search through the public Edge Function; null without configuration. */
     val search: ProfessionalSearch? by lazy {
         client?.let { HttpProfessionalSearch(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, HttpClient(OkHttp)) }
