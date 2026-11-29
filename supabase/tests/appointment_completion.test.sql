@@ -75,7 +75,7 @@ select is((select status from public.appointment_changes where scope = 'More wor
  'the pending change is closed without being applied');
 select is((select paid_cents || '/' || pending_cents || '/' || delivered_cents from public.appointment_payments
  where appointment_id = (select integrated from ids)), '8500/8500/0', 'marking done delivers nothing yet');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select integrated from ids)), 1,
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select integrated from ids)), 1,
  'marking done adds no payment movement');
 select is((select count(*)::integer from public.appointment_events where appointment_id = (select integrated from ids)
  and kind = 'done' and recipient_id = '00000000-0000-0000-0000-000000250101'), 1, 'one notice tells the client');
@@ -108,14 +108,14 @@ select is((select paid_cents || '/' || pending_cents || '/' || refunded_cents ||
  from public.appointment_payments where appointment_id = (select integrated from ids)), '8500/0/0/8500',
  'everything pending is delivered to the professional (simulated)');
 select is((select array_agg(kind || ':' || amount_cents order by created_at) from public.payment_movements
- where appointment_id = (select integrated from ids)), array['paid:8500', 'delivered:8500'], 'one delivery movement');
+ where concept = 'work' and appointment_id = (select integrated from ids)), array['paid:8500', 'delivered:8500'], 'one delivery movement');
 select is((select count(*)::integer from public.appointment_events where appointment_id = (select integrated from ids)
  and kind = 'completed' and actor_id = '00000000-0000-0000-0000-000000250101'
  and recipient_id = '00000000-0000-0000-0000-000000250102'), 1, 'one notice tells the professional');
 select is(public.confirm_done((select integrated from ids))->>'completed_at',
  (select to_jsonb(completed_at)#>>'{}' from public.appointments where id = (select integrated from ids)),
  'confirming again returns the same result');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select integrated from ids)
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select integrated from ids)
  and kind = 'delivered'), 1, 'a retry never delivers twice');
 select is(public.confirm_done((select integrated from ids))->>'delivered_cents', '8500', 'the result tells what was delivered');
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000250102","role":"authenticated"}',true);
@@ -129,7 +129,7 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000025
 select is(public.confirm_done((select direct from ids))->>'delivered_cents', '0', 'direct: nothing delivered by the app');
 select is((select agreed_cents || '/' || paid_cents || '/' || delivered_cents from public.appointment_payments
  where appointment_id = (select direct from ids)), '8500/0/0', 'direct: the agreement is kept, no integrated money');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select direct from ids)), 0,
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select direct from ids)), 0,
  'direct: no movement');
 select is(public.confirm_done((select free from ids))->>'stage', 'completed', 'free: the client confirms');
 select is((select count(*)::integer from public.appointment_payments where appointment_id = (select free from ids)), 0,
@@ -164,7 +164,7 @@ select is(private.complete_appointment((select clock from ids), null, 'no_answer
  'after the deadline the appointment closes without the client''s answer');
 select is(private.complete_appointment((select clock from ids), null, 'no_answer')->>'delivered_cents', '8500',
  'a repeated run returns the same result');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select clock from ids)
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select clock from ids)
  and kind = 'delivered'), 1, 'repeated runs deliver once');
 select is((select count(*)::integer from public.appointment_events where appointment_id = (select clock from ids)
  and kind = 'completed' and actor_id is null), 2, 'both participants are told of the silent close');

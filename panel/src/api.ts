@@ -82,8 +82,10 @@ export interface IncidentReview {
   conditions: { version: number; scope: string; start_at: string; end_at: string; duration_minutes: number;
     amount_cents: number; visit_fee_cents: number | null; materials_included: boolean; travel_included: boolean } | null;
   payment: { mode: "integrated" | "direct"; agreed_cents: number; paid_cents: number; pending_cents: number;
-    refunded_cents: number; delivered_cents: number } | null;
-  movements: { kind: "paid" | "refunded" | "delivered"; amount_cents: number; created_at: string;
+    refunded_cents: number; delivered_cents: number; protection_paid_cents?: number;
+    protection_refunded_cents?: number } | null;
+  /** concept tells the work apart from Protección and fondo payouts (#91); absent means work. */
+  movements: { kind: "paid" | "refunded" | "delivered"; concept?: MovementConcept; amount_cents: number; created_at: string;
     by: Role | "administration" | "system" }[];
   evidence: { id: string; kind: "message" | "note"; note: string | null; author_role: Role;
     message_author_role: Role | null; message_body: string | null; message_created_at: string | null;
@@ -91,12 +93,38 @@ export interface IncidentReview {
     created_at: string }[];
 }
 
+export type MovementConcept = "work" | "protection" | "warranty" | "compensation";
+
+/**
+ * One warranty claim as the review sees it (#91): the claim, the appointment, the accepted conditions, the work paid
+ * and the chat messages the client contributed. Resolved once with 0..max_amount_cents, paid by the fondo de Protección.
+ */
+export interface WarrantyClaimReview {
+  id: string;
+  appointment_id: string;
+  request_id: string;
+  description: string;
+  status: IncidentStatus;
+  amount_cents: number | null;
+  reason: string | null;
+  resolved_at: string | null;
+  resolved_by_email: string | null;
+  created_at: string;
+  appointment: { id: string; stage: string; problem: string; profile_name: string | null; started_at: string | null;
+    done_at: string | null; completed_at: string | null };
+  conditions: { scope: string; start_at: string; end_at: string; amount_cents: number; visit_fee_cents: number | null } | null;
+  payment: { agreed_cents: number; work_cents: number; delivered_cents: number; protection_cents: number;
+    max_amount_cents: number };
+  evidence: { id: string; message_body: string | null; message_author_role: Role; message_created_at: string;
+    attachment_kind: "photo" | "video" | null; attachment_path: string | null; attachment_type: string | null }[];
+}
+
 /** Stable failure categories the UI translates. */
 export type Failure =
   | "credentials" | "permission_denied" | "reason_required" | "review_already_recorded"
   | "profile_changed" | "submission_not_found"
   | "decision_already_recorded" | "nothing_pending" | "balance_changed" | "invalid_settlement" | "incident_closed"
-  | "incident_not_found" | "invalid_decision"
+  | "incident_not_found" | "invalid_decision" | "invalid_amount" | "claim_not_found"
   | "network" | "service";
 
 export class AdminError extends Error {
@@ -119,11 +147,14 @@ export interface AdminApi {
   decidePerformance(incidentId: string, decision: PerformanceDecision, reason: string): Promise<{ status: IncidentStatus }>;
   /** Short-lived URL of a contributed photo or video; Storage only signs files contributed to an incident. */
   evidenceUrl(path: string): Promise<string>;
+  warrantyClaims(status: IncidentStatus | "all"): Promise<WarrantyClaimReview[]>;
+  /** amountCents between 0 and the claim's max_amount_cents; executed once and never edited. */
+  resolveWarrantyClaim(claimId: string, amountCents: number, reason: string): Promise<{ status: IncidentStatus }>;
 }
 
 const known: Failure[] = ["permission_denied", "reason_required", "review_already_recorded",
   "profile_changed", "submission_not_found", "decision_already_recorded", "nothing_pending", "balance_changed",
-  "invalid_settlement", "incident_closed", "incident_not_found", "invalid_decision"];
+  "invalid_settlement", "incident_closed", "incident_not_found", "invalid_decision", "invalid_amount", "claim_not_found"];
 
 export function failureOf(error: { code?: string; message?: string; status?: number } | null): Failure {
   if (!error) return "service";
@@ -169,6 +200,9 @@ export function createSupabaseAdminApi(url: string, publishableKey: string, clie
       p_expected_pending_cents: expected, p_reason: reason }),
     decidePerformance: (id, decision, reason) =>
       rpc("admin_decide_incident_performance", { p_incident_id: id, p_decision: decision, p_reason: reason }),
+    warrantyClaims: (status) => rpc<WarrantyClaimReview[]>("admin_warranty_claims", { p_status: status }),
+    resolveWarrantyClaim: (id, amount, reason) =>
+      rpc("admin_resolve_warranty_claim", { p_claim_id: id, p_amount_cents: amount, p_reason: reason }),
     async evidenceUrl(path) {
       let result;
       try { result = await supabase.storage.from("chat-attachments").createSignedUrl(path, 300); }

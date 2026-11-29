@@ -34,7 +34,7 @@ data class Notice(
 /** What a notice is about, independent of language. Unknown future events keep a generic topic. */
 enum class NoticeTopic {
     MESSAGE, REQUEST, PROPOSAL, REJECTED, CONFIRMED, CHANGE, CHANGE_DECIDED, PROFESSIONAL_NEAR, STARTED, CANCELLED, DONE,
-    REMINDER, COMPLETED, INCIDENT, REVIEW, APPOINTMENT_OTHER, PROFILE_APPROVED, PROFILE_REJECTED, CALL_CLIENT,
+    REMINDER, COMPLETED, INCIDENT, WARRANTY, REVIEW, APPOINTMENT_OTHER, PROFILE_APPROVED, PROFILE_REJECTED, CALL_CLIENT,
     VISIT_CONFIRMATION, CLIENT_CONFIRMED, OTHER,
 }
 
@@ -65,6 +65,7 @@ fun topicOf(kind: String, event: String?): NoticeTopic = when (kind) {
         event == "reminder" -> NoticeTopic.REMINDER
         event == "completed" -> NoticeTopic.COMPLETED
         event?.startsWith("incident") == true -> NoticeTopic.INCIDENT
+        event == "warranty_resolved" -> NoticeTopic.WARRANTY
         event == "review_published" -> NoticeTopic.REVIEW
         else -> NoticeTopic.APPOINTMENT_OTHER
     }

@@ -69,7 +69,7 @@ select is((select p.scope || '/' || p.amount_cents from public.appointment_propo
  where p.appointment_id = (select one from ids) and p.status = 'accepted'), 'Scope 1 and tap/9900', 'the new conditions are in force');
 select is((select paid_cents || '/' || pending_cents || '/' || agreed_cents from public.appointment_payments
  where appointment_id = (select one from ids)), '9900/9900/9900', 'the increase is paid (simulated) at acceptance');
-select is((select kind || ':' || amount_cents from public.payment_movements where appointment_id = (select one from ids)
+select is((select kind || ':' || amount_cents from public.payment_movements where concept = 'work' and appointment_id = (select one from ids)
  and change_id is not null), 'paid:1400', 'one movement for the difference');
 
 -- During the job either participant proposes; the client too, and a longer duration moves the reservation end.

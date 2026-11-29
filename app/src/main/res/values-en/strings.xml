@@ -616,6 +616,28 @@
     <string name="arrival_continue">Continue</string>
     <string name="arrival_denied">Without location permission nothing is shared. The appointment stays the same.</string>
     <string name="arrival_no_background">Without “Allow all the time” location, it is only shared if you open this appointment during the arrival window.</string>
+    <!-- Protección y reclamación de garantía (#91) -->
+    <string name="protection_breakdown">Work %1$s + Protection %2$s = %3$s</string>
+    <string name="protection_professional_note">The client pays Protection separately; you receive the full work amount.</string>
+    <string name="protection_covers_title">What Protection covers</string>
+    <string name="protection_covers">Paying through the app gives you a warranty claim for 30 days after the appointment closes and, if the professional does not show up, Protection is refunded and you receive €10 compensation. Property damage is covered by a partner insurer. It is 5% of the work (minimum €1.50, maximum €50).</string>
+    <string name="protection_direct_none">Direct payment carries no Protection: no warranty after closing and no no-show compensation.</string>
+    <string name="warranty_open">Claim warranty</string>
+    <string name="warranty_until">You can claim the warranty until %1$s.</string>
+    <string name="warranty_expired">The 30-day period to claim the warranty has ended.</string>
+    <string name="warranty_open_title">Warranty claim</string>
+    <string name="warranty_explain">Administration reviews it and, if appropriate, the Protection fund refunds part or all of what you paid for the work. It does not change the review or deduct anything from the professional.</string>
+    <string name="warranty_description">Describe the defect in the work</string>
+    <string name="warranty_send">Send claim</string>
+    <string name="warranty_status_open">Warranty claim open · awaiting review.</string>
+    <string name="warranty_status_open_pro">The client opened a warranty claim: administration reviews it and it never deducts from your amount.</string>
+    <string name="warranty_status_resolved">Warranty claim resolved: the Protection fund pays you %1$s. Reason: %2$s</string>
+    <string name="warranty_status_resolved_pro">Warranty claim resolved with %1$s from the Protection fund, nothing deducted from you. Reason: %2$s</string>
+    <string name="warranty_error_invalid">Describe the defect and accept who will see it.</string>
+    <string name="warranty_error_not_integrated">Only appointments paid through the app have a warranty.</string>
+    <string name="warranty_error_expired">More than 30 days have passed since closing: it can no longer be claimed.</string>
+    <string name="warranty_error_already_open">There is already an open warranty claim for this appointment.</string>
+    <string name="notices_topic_warranty">Warranty claim resolved</string>
 
     <!-- Plans, Estadísticas, Asistente and confirmación de visita (#92) -->
     <string name="plans_prices">Pro %1$s a month · Pro Assistant %2$s a month</string>

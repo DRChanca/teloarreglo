@@ -87,6 +87,7 @@ class NoticesTest {
         assertEquals(NoticeTopic.COMPLETED, t("appointment", "completed"))
         assertEquals(NoticeTopic.INCIDENT, t("appointment", "incident_reported"))
         assertEquals(NoticeTopic.REVIEW, t("appointment", "review_published"))
+        assertEquals(NoticeTopic.WARRANTY, t("appointment", "warranty_resolved"))
         assertEquals(NoticeTopic.PROFESSIONAL_NEAR, t("appointment", "professional_near"))
         assertEquals(NoticeTopic.APPOINTMENT_OTHER, t("appointment", "something_new"))
         assertEquals(NoticeTopic.PROFILE_APPROVED, t("profile_review", "approved"))

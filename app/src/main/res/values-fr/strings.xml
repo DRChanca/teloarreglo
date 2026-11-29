@@ -617,6 +617,28 @@
     <string name="arrival_continue">Continuer</string>
     <string name="arrival_denied">Sans autorisation de position, rien n\'est partagé. Le rendez-vous reste inchangé.</string>
     <string name="arrival_no_background">Sans la position « Toujours autoriser », le partage n\'a lieu que si vous ouvrez ce rendez-vous pendant la fenêtre d\'arrivée.</string>
+    <!-- Protección y reclamación de garantía (#91) -->
+    <string name="protection_breakdown">Travail %1$s + Protection %2$s = %3$s</string>
+    <string name="protection_professional_note">Le client paie la Protection à part ; vous recevez l\'intégralité du montant du travail.</string>
+    <string name="protection_covers_title">Ce que couvre la Protection</string>
+    <string name="protection_covers">En payant via l\'app, vous avez une réclamation de garantie pendant 30 jours après la clôture du rendez-vous et, si le professionnel ne vient pas, la Protection vous est remboursée et vous recevez 10 € de compensation. Les dommages matériels sont couverts par un assureur partenaire. C\'est 5 % du travail (minimum 1,50 €, maximum 50 €).</string>
+    <string name="protection_direct_none">Le paiement direct n\'inclut pas la Protection : pas de garantie après la clôture ni de compensation en cas d\'absence.</string>
+    <string name="warranty_open">Réclamer la garantie</string>
+    <string name="warranty_until">Vous pouvez réclamer la garantie jusqu\'au %1$s.</string>
+    <string name="warranty_expired">Le délai de 30 jours pour réclamer la garantie est terminé.</string>
+    <string name="warranty_open_title">Réclamation de garantie</string>
+    <string name="warranty_explain">L\'administration l\'examine et, le cas échéant, le fonds de Protection vous rembourse une partie ou la totalité du travail payé. Cela ne change pas l\'avis et ne retire rien au professionnel.</string>
+    <string name="warranty_description">Décrivez le défaut du travail</string>
+    <string name="warranty_send">Envoyer la réclamation</string>
+    <string name="warranty_status_open">Réclamation de garantie ouverte · en attente d\'examen.</string>
+    <string name="warranty_status_open_pro">Le client a ouvert une réclamation de garantie : l\'administration l\'examine et elle ne retire jamais rien de votre montant.</string>
+    <string name="warranty_status_resolved">Réclamation de garantie résolue : le fonds de Protection vous verse %1$s. Motif : %2$s</string>
+    <string name="warranty_status_resolved_pro">Réclamation de garantie résolue avec %1$s du fonds de Protection, sans rien vous retirer. Motif : %2$s</string>
+    <string name="warranty_error_invalid">Décrivez le défaut et acceptez qui le verra.</string>
+    <string name="warranty_error_not_integrated">Seuls les rendez-vous payés via l\'app ont une garantie.</string>
+    <string name="warranty_error_expired">Plus de 30 jours se sont écoulés depuis la clôture : la réclamation n\'est plus possible.</string>
+    <string name="warranty_error_already_open">Une réclamation de garantie est déjà ouverte pour ce rendez-vous.</string>
+    <string name="notices_topic_warranty">Réclamation de garantie résolue</string>
 
     <!-- Plans, Estadísticas, Asistente and confirmación de visita (#92) -->
     <string name="plans_prices">Pro %1$s par mois · Pro Assistant %2$s par mois</string>

@@ -25,6 +25,8 @@ import java.util.UUID
 class IncidentTools(
     val incidents: Incidents,
     val attachments: ChatAttachments? = null,
+    /** Warranty claims after the close (#91); null hides «Reclamar garantía». */
+    val warrantyClaims: WarrantyClaims? = null,
 )
 
 /** An open incident of this conversation where the account can add chat messages, and what it already holds. */

@@ -248,7 +248,7 @@ class MainActivity : AppCompatActivity() {
                                         PinSource({ ensureLocationPermission() }, { currentLocation(this@MainActivity) },
                                             mapsReady = deviceMapAvailability(this@MainActivity) == es.teloarreglo.search.MapAvailability.READY,
                                             home = home),
-                                        incidentTools = app.incidents?.let { IncidentTools(it, app.chatAttachments) },
+                                        incidentTools = app.incidents?.let { IncidentTools(it, app.chatAttachments, app.warrantyClaims) },
                                         reviews = app.reviews, zones = app.workZones, arrivals = app.arrivals,
                                         assistant = app.assistant, visitConfirmations = app.visitConfirmations)
                                 } },
