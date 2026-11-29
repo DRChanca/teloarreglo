@@ -141,6 +141,13 @@ class TeloMessagingService : FirebaseMessagingService() {
         }
     }
 
+    private fun warrantyText(resolution: WarrantyResolution): String {
+        val money = java.text.NumberFormat.getCurrencyInstance(resources.configuration.locales[0])
+            .apply { currency = java.util.Currency.getInstance("EUR") }
+            .format(java.math.BigDecimal.valueOf(resolution.amountCents.toLong(), 2))
+        return getString(R.string.notices_warranty_resolution, money, resolution.reason)
+    }
+
     private fun notify(data: Map<String, String>, conversation: String?) {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notices_channel),
@@ -154,7 +161,7 @@ class TeloMessagingService : FirebaseMessagingService() {
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notice)
             .setContentTitle(getString(topicText(topicOf(data["kind"].orEmpty(), data["event"]?.ifEmpty { null }))))
-            .setContentText(getString(R.string.notices_open_app))
+            .setContentText(pushWarrantyResolution(data)?.let { warrantyText(it) } ?: getString(R.string.notices_open_app))
             .setAutoCancel(true)
             .setContentIntent(open)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -165,6 +172,7 @@ class TeloMessagingService : FirebaseMessagingService() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             builder.addAction(android.R.drawable.sym_action_call, getString(R.string.call_button), action)
         }
+        pushWarrantyResolution(data)?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(warrantyText(it))) }
         val notification = builder.build()
         // Tag = conversation or notice: a retried push replaces the same notification instead of adding another.
         val tag = conversation ?: data["notice_id"]

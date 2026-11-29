@@ -10,13 +10,16 @@ interface ServiceAccount {
 
 /**
  * Data-only, high-priority message: Android wakes the app's messaging service even when the app is closed, and
- * the app writes the localized text (ES/EN/FR/DE) itself. No body, reason, address or name leaves the server.
+ * the app writes the localized text (ES/EN/FR/DE) itself. No body, address or name leaves the server; the only
+ * free text is the reason of a resolved warranty claim, which the client must read in the notification (story 11).
  */
 export function fcmMessage(row: Claimed) {
   const data: Record<string, string> = {
     notice_id: row.notice_id, recipient_id: row.recipient_id, kind: row.kind, event: row.event ?? "",
     conversation_id: row.conversation_id ?? "", appointment_id: row.appointment_id ?? "",
   };
+  if (row.amount_cents != null) data.amount_cents = String(row.amount_cents);
+  if (row.reason != null) data.reason = row.reason;
   return { message: { token: row.token, data, android: { priority: "high", ttl: "86400s" } } };
 }
 

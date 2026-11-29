@@ -77,7 +77,7 @@ Entidad propia, distinta de la incidencia (la incidencia sigue siendo para antes
   (misma forma). Importe entre 0 y lo pagado por el trabajo y no devuelto, menos garantías anteriores de la
   misma cita. Lo paga el fondo (movimiento `warranty`), aunque quede en negativo; no toca lo entregado, las
   reseñas ni la cita. Avisa al cliente y al profesional (evento `warranty_resolved` → aviso persistente y
-  push). Repetir la misma resolución la devuelve. Errores: `42501 permission_denied`,
+  push, ambos con `amount_cents` y `reason`: es el único push que lleva texto libre). Repetir la misma resolución la devuelve. Errores: `42501 permission_denied`,
   `22023 reason_required`, `22023 claim_not_found`, `22023 invalid_amount`, `PT409 decision_already_recorded`.
 
 ## App (Kotlin)
@@ -92,7 +92,8 @@ Entidad propia, distinta de la incidencia (la incidencia sigue siendo para antes
   `Appointment.warrantyEligibility(accountId, now)`. «Reclamar garantía» aparece en la cita cerrada con pago
   integrado del cliente durante 30 días; la app envía la descripción (aún no permite elegir mensajes del chat
   como pruebas: el RPC ya los admite).
-- Aviso: `NoticeTopic.WARRANTY` para el evento `warranty_resolved`.
+- Aviso: `NoticeTopic.WARRANTY` para el evento `warranty_resolved`; la lista de avisos y la notificación muestran
+  «Importe: … Motivo: …» (`WarrantyResolution`, texto `notices_warranty_resolution`).
 - Textos `protection_*`, `warranty_*`, `notices_topic_warranty` en ES/EN/FR/DE.
 
 ## Panel

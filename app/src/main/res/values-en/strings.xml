@@ -638,6 +638,7 @@
     <string name="warranty_error_expired">More than 30 days have passed since closing: it can no longer be claimed.</string>
     <string name="warranty_error_already_open">There is already an open warranty claim for this appointment.</string>
     <string name="notices_topic_warranty">Warranty claim resolved</string>
+    <string name="notices_warranty_resolution">Amount: %1$s. Reason: %2$s</string>
 
     <!-- Plans, Estadísticas, Asistente and confirmación de visita (#92) -->
     <string name="plans_prices">Pro %1$s a month · Pro Assistant %2$s a month</string>

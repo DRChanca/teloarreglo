@@ -3,7 +3,7 @@
 -- 2030-01-15 is a Tuesday; Madrid is UTC+1 then (09:00–14:00 local = 08:00–13:00Z).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(34);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33892', 'Prueba Cobertura', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -24,6 +24,7 @@ set local role authenticated;
 --   1 integrated, completed (warranty)       2 integrated, started (absence)     3 direct, completed
 --   4 integrated, completed 31 days ago      5 integrated, confirmed only        6 direct, started (absence)
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000910201","role":"authenticated"}',true);
+select public.register_push_device('90000000-0000-0000-0000-000000910201', 'token-coverage-client', true);
 select public.request_appointment((public.open_conversation('10000000-0000-0000-0000-000000910201')->>'id')::uuid,
  ('30000000-0000-0000-0000-00000091020' || n)::uuid, 'Job ' || n, '2030-01-15 08:00Z', '2030-01-15 09:00Z',
  'Calle 2', 43.05, -5.95) from generate_series(1, 6) n;
@@ -171,6 +172,14 @@ select is((select string_agg(recipient_id::text, ',' order by recipient_id) from
  where payload->>'appointment_id' = (select warranty::text from ids) and payload->>'event' = 'warranty_resolved'),
  '00000000-0000-0000-0000-000000910201,00000000-0000-0000-0000-000000910202',
  'client and professional are told about the resolution');
+select is((select string_agg(distinct (payload->>'amount_cents') || '/' || (payload->>'reason'), ',') from private.notices
+ where payload->>'appointment_id' = (select warranty::text from ids) and payload->>'event' = 'warranty_resolved'),
+ '8500/Trabajo defectuoso', 'the resolution notice carries the amount and the reason');
+reset role; set local role service_role;
+select is((select string_agg(distinct (d->>'amount_cents') || '/' || (d->>'reason'), ',')
+  from jsonb_array_elements(public.claim_push_deliveries(500)) d where d->>'event' = 'warranty_resolved'),
+ '8500/Trabajo defectuoso', 'its push carries the amount and the reason too');
+reset role;
 set local role authenticated;
 select is((select count(*)::integer from public.appointments a where a.id = (select warranty from ids) and a.stage = 'completed'), 1,
  'the appointment stays closed');

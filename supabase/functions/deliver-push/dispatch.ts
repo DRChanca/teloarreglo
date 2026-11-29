@@ -1,7 +1,10 @@
 // Push dispatch loop (#32): claim due deliveries, send each one, report its outcome.
 // The database decides what is due, leases it and handles retries; this loop never touches domain state.
 
-/** One leased delivery as returned by public.claim_push_deliveries. Identifiers and kinds only. */
+/**
+ * One leased delivery as returned by public.claim_push_deliveries. Identifiers and kinds only, except a resolved
+ * warranty claim, which also carries its amount and reason (story 11 of #90).
+ */
 export interface Claimed {
   delivery_id: string;
   token: string;
@@ -12,6 +15,8 @@ export interface Claimed {
   conversation_id: string | null;
   appointment_id: string | null;
   created_at: string;
+  amount_cents?: number;
+  reason?: string;
 }
 
 export type Outcome = "sent" | "retry" | "invalid_token" | "failed";

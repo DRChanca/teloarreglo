@@ -638,6 +638,7 @@
     <string name="warranty_error_expired">Seit dem Abschluss sind mehr als 30 Tage vergangen: Ein Anspruch ist nicht mehr möglich.</string>
     <string name="warranty_error_already_open">Für diesen Termin ist bereits ein Garantieanspruch offen.</string>
     <string name="notices_topic_warranty">Garantieanspruch entschieden</string>
+    <string name="notices_warranty_resolution">Betrag: %1$s. Grund: %2$s</string>
 
     <!-- Plans, Estadísticas, Asistente and confirmación de visita (#92) -->
     <string name="plans_prices">Pro %1$s pro Monat · Pro Assistent %2$s pro Monat</string>

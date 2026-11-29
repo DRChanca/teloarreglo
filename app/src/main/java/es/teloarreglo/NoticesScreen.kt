@@ -63,6 +63,7 @@ import es.teloarreglo.notices.Notices
 import es.teloarreglo.notices.PushRegistration
 import es.teloarreglo.notices.PushStatus
 import es.teloarreglo.notices.topic
+import es.teloarreglo.notices.warrantyResolution
 import es.teloarreglo.notices.topicText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -182,6 +183,10 @@ private fun NoticeRow(notice: Notice, destination: NoticeDestination?, onClick: 
         Column(Modifier.weight(1f)) {
             Text(stringResource(topicText(notice.topic())),
                 fontWeight = if (notice.read) FontWeight.Normal else FontWeight.SemiBold)
+            notice.warrantyResolution()?.let {
+                Text(stringResource(R.string.notices_warranty_resolution, euros(it.amountCents), it.reason),
+                    style = MaterialTheme.typography.bodySmall)
+            }
             if (notice.topic() == NoticeTopic.MESSAGE && !notice.read) {
                 Text(pluralStringResource(R.plurals.notices_messages, notice.count, notice.count),
                     style = MaterialTheme.typography.bodySmall)

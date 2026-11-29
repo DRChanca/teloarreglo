@@ -74,6 +74,20 @@ fun topicOf(kind: String, event: String?): NoticeTopic = when (kind) {
 
 fun Notice.topic(): NoticeTopic = topicOf(kind, event)
 
+/** Result of a warranty claim (story 11 of #90): its notice and push say how much is paid back and why. */
+data class WarrantyResolution(val amountCents: Int, val reason: String)
+
+private fun warrantyResolution(event: String?, amount: String?, reason: String?): WarrantyResolution? {
+    if (event != "warranty_resolved") return null
+    return WarrantyResolution(amount?.toIntOrNull() ?: return null, reason?.takeIf { it.isNotBlank() } ?: return null)
+}
+
+fun Notice.warrantyResolution(): WarrantyResolution? = warrantyResolution(event,
+    payload["amount_cents"]?.jsonPrimitive?.contentOrNull, payload["reason"]?.jsonPrimitive?.contentOrNull)
+
+fun pushWarrantyResolution(data: Map<String, String>): WarrantyResolution? =
+    if (data["kind"] == "appointment") warrantyResolution(data["event"], data["amount_cents"], data["reason"]) else null
+
 /** Where tapping a notice leads (#47): its conversation, the account for a profile review, or nowhere. */
 sealed interface NoticeDestination {
     data class Conversation(val id: String) : NoticeDestination

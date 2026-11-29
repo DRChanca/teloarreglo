@@ -5,7 +5,8 @@
 -- Administration resolves it once with an amount between 0 and the work paid and not refunded (minus earlier warranty
 -- payouts of the same appointment) and a mandatory reason. The amount is paid by the fondo de Protección, even into the
 -- red, as a 'warranty' payment movement: it never touches what was delivered to the professional, the reviews or the
--- appointment. Client and professional get a 'warranty_resolved' notice. The resolution is never edited.
+-- appointment. Client and professional get a 'warranty_resolved' notice carrying the amount and the reason (also in
+-- its push, story 11). The resolution is never edited.
 -- The fondo is derived, not an account: Protección charged − Protección returned − warranty payouts − compensations.
 
 create table public.warranty_claims (
@@ -239,6 +240,7 @@ declare
     v_reason text := btrim(p_reason);
     claim public.warranty_claims;
     appt public.appointments;
+    events uuid[];
 begin
     if v_reason is null or length(v_reason) not between 1 and 2000 then
         raise exception using errcode = '22023', message = 'reason_required';
@@ -270,9 +272,15 @@ begin
         insert into public.payment_movements(appointment_id, kind, amount_cents, actor_id, concept, warranty_claim_id)
           values (appt.id, 'refunded', p_amount_cents, actor, 'warranty', claim.id);
     end if;
-    insert into public.appointment_events(appointment_id, kind, actor_id, recipient_id)
-      values (appt.id, 'warranty_resolved', actor, appt.client_id),
-             (appt.id, 'warranty_resolved', actor, appt.professional_id);
+    with added as (
+        insert into public.appointment_events(appointment_id, kind, actor_id, recipient_id)
+          values (appt.id, 'warranty_resolved', actor, appt.client_id),
+                 (appt.id, 'warranty_resolved', actor, appt.professional_id)
+        returning id
+    ) select array_agg(id) into events from added;
+    -- Story 11: the notice (and its push) says how much and why. The notices exist once the insert has finished.
+    update private.notices n set payload = n.payload || jsonb_build_object('amount_cents', p_amount_cents, 'reason', v_reason)
+     where n.kind = 'appointment' and n.source_id = any(events);
     return private.warranty_review(claim.id);
 end;
 $$;
@@ -303,3 +311,41 @@ revoke all on function public.admin_warranty_claims(text), public.admin_resolve_
     public.admin_protection_fund() from public, anon;
 grant execute on function public.admin_warranty_claims(text), public.admin_resolve_warranty_claim(uuid, integer, text),
     public.admin_protection_fund() to authenticated;
+
+-- The push of a resolved warranty claim carries its amount and reason (story 11), so the notification can say them;
+-- every other push still carries identifiers and kinds only.
+create or replace function public.claim_push_deliveries(p_limit integer default 50)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare picked uuid[];
+begin
+    update private.push_deliveries set status = 'expired'
+     where status in ('pending', 'sending') and created_at < now() - interval '1 day';
+    update private.push_deliveries x set status = 'dropped'
+     where x.status in ('pending', 'sending') and not exists (
+           select 1 from private.push_devices d where d.installation_id = x.installation_id
+              and d.user_id = x.recipient_id and d.enabled and d.invalid_at is null);
+    select array_agg(id) into picked from (
+        select x.id from private.push_deliveries x
+         where x.status in ('pending', 'sending') and x.next_attempt_at <= now()
+         order by x.next_attempt_at, x.created_at limit greatest(1, least(coalesce(p_limit, 50), 500))
+         for update skip locked) due;
+    update private.push_deliveries set status = 'sending', attempts = attempts + 1,
+        next_attempt_at = now() + interval '2 minutes' where id = any(picked);
+    return coalesce((select jsonb_agg(jsonb_build_object(
+            'delivery_id', x.id, 'token', d.token, 'recipient_id', x.recipient_id, 'notice_id', n.id,
+            'kind', n.kind, 'event', coalesce(n.payload->>'event', n.payload->>'status'),
+            'conversation_id', n.payload->>'conversation_id', 'appointment_id', n.payload->>'appointment_id',
+            'created_at', n.created_at)
+            || case when n.kind = 'appointment' and n.payload->>'event' = 'warranty_resolved'
+                    then jsonb_build_object('amount_cents', (n.payload->>'amount_cents')::integer, 'reason', n.payload->>'reason')
+                    else '{}'::jsonb end
+            order by x.next_attempt_at)
+        from private.push_deliveries x
+        join private.push_devices d on d.installation_id = x.installation_id
+        join private.notices n on n.id = x.notice_id
+        where x.id = any(picked)), '[]'::jsonb);
+end;
+$$;
+revoke all on function public.claim_push_deliveries(integer) from public, anon, authenticated;
+grant execute on function public.claim_push_deliveries(integer) to service_role;

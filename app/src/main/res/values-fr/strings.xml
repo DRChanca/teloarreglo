@@ -639,6 +639,7 @@
     <string name="warranty_error_expired">Plus de 30 jours se sont écoulés depuis la clôture : la réclamation n\'est plus possible.</string>
     <string name="warranty_error_already_open">Une réclamation de garantie est déjà ouverte pour ce rendez-vous.</string>
     <string name="notices_topic_warranty">Réclamation de garantie résolue</string>
+    <string name="notices_warranty_resolution">Montant : %1$s. Motif : %2$s</string>
 
     <!-- Plans, Estadísticas, Asistente and confirmación de visita (#92) -->
     <string name="plans_prices">Pro %1$s par mois · Pro Assistant %2$s par mois</string>
