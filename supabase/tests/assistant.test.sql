@@ -99,7 +99,7 @@ select ok((select bool_and((s->>'start')::timestamptz >= now() and (s->>'end')::
 select ok((select (c->'context')::text not like '%Uría%' and (c->'context')::text not like '%611222333%'
   and (c->'context')::text not like '%Fernández%' and (c->'context')::text not like '%Lucía%' from ctx),
  'the context has no address, contact phone or client name');
-select is((select c->'redact' from ctx), '["Calle Uría 12, 3ºB, Oviedo","Calle Uría 12","+34611222333","611222333","Lucía Fernández Prieto"]'::jsonb,
+select is((select c->'redact' from ctx), '["Calle Uría 12, 3ºB, Oviedo","Calle Uría 12","+34611222333","611222333","Lucía Fernández Prieto","Fernández","Lucía","Prieto"]'::jsonb,
  'the private terms travel apart, only to scrub them from free text');
 
 select * from finish();

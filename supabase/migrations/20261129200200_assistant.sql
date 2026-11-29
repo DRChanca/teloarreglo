@@ -140,7 +140,7 @@ begin
                 'default_duration_minutes', (select s.default_duration_minutes from public.agenda_settings s where s.profile_id = profile),
                 'free', private.assistant_free_agenda(profile))),
         'redact', coalesce((
-            select jsonb_agg(distinct_terms.term order by distinct_terms.position)
+            select jsonb_agg(distinct_terms.term order by distinct_terms.position, distinct_terms.term)
               from (select t.term, min(t.position) as position from (
                     select a.address as term, 1 as position from public.appointments a where a.conversation_id = p_conversation_id
                     union all select h.address, 1 from public.home_addresses h where h.user_id = client
@@ -148,7 +148,9 @@ begin
                     union all select btrim(split_part(h.address, ',', 1)), 2 from public.home_addresses h where h.user_id = client
                     union all select ph.phone, 3 from public.contact_phones ph where ph.user_id = client
                     union all select right(ph.phone, 9), 4 from public.contact_phones ph where ph.user_id = client
-                    union all select n.name, 5 from public.account_names n where n.user_id = client) t
+                    union all select n.name, 5 from public.account_names n where n.user_id = client
+                    union all select part, 6 from public.account_names n, regexp_split_to_table(n.name, '\s+') part
+                     where n.user_id = client) t
                     where length(t.term) >= 3 group by t.term) distinct_terms), '[]'::jsonb));
 end;
 $$;

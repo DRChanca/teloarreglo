@@ -44,3 +44,8 @@ verify_jwt = false
 # Push dispatcher (#32): called by Supabase Cron with its own PUSH_DISPATCH_SECRET, not a user JWT.
 [functions.deliver-push]
 verify_jwt = false
+
+# Asistente (#92): called by the app with the professional's session; the database checks plan and daily limit.
+# Secret ANTHROPIC_API_KEY (Claude Haiku); without it the function returns simulated drafts.
+[functions.assistant-draft]
+verify_jwt = true
