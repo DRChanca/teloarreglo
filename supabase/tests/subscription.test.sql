@@ -15,7 +15,7 @@ insert into public.approved_profiles(profile_id,name,description,trades,services
   '[{"code":"33044","name":"Oviedo"},{"code":"33024","name":"Gijón"}]',array['es'],'+34 000 000 033',4.50,2);
 
 -- The table has no place for bank, card, invoice or renewal data.
-select columns_are('private','subscription_simulations',array['profile_id','active','updated_at'],
+select columns_are('private','subscription_simulations',array['profile_id','plan','updated_at'],
  'the simulation stores no bank, card, invoice or renewal data');
 
 set local role anon;
@@ -31,7 +31,8 @@ select throws_ok($$select * from private.subscription_simulations$$,'42501',null
 
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000003301","role":"authenticated"}',true);
 select is(public.my_subscription()->>'simulated','false','a professional starts on the free profile');
-select is((public.my_subscription()->>'price_cents')::int,500,'the proposed price is 5 € in integer cents');
+select is((select (p->>'price_cents')::int from jsonb_array_elements(public.my_subscription()->'plans') p where p->>'id'='pro'),500,
+ 'the proposed Pro price is 5 € in integer cents');
 select is(public.my_subscription()->>'currency','EUR','the price is in euros');
 select is(public.my_subscription()->>'period','month','the price is per month');
 select is(public.my_subscription()->>'charged','false','nothing is ever charged');
