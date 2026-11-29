@@ -39,6 +39,27 @@ class DryRun(unittest.TestCase):
         self.assertGreater(first, datetime.datetime.fromisoformat(cutoff) - datetime.timedelta(days=100))
 
 
+    def test_pro_asistente_professionals_have_confirmed_visits_in_the_next_days(self):
+        plan = demo_data.build_plan(ANCHOR)
+        assistant = {p["profile_id"] for p in plan["plans"] if p["plan"] == "assistant"}
+        rows = plan["rows"]
+        upcoming = [a for a in rows["public.appointments"] if a["stage"] == "confirmed"]
+        self.assertEqual(sorted(a["profile_id"] for a in upcoming), sorted(assistant),
+                         "one confirmed visit for each Pro Asistente professional, so visit confirmation can be shown")
+        starts = {r["appointment_id"]: r["during"][1:].split(",")[0] for r in rows["public.agenda_reservations"]}
+        anchor = datetime.datetime(2026, 11, 29, tzinfo=demo_data.MADRID)
+        for a in upcoming:
+            start = datetime.datetime.fromisoformat(starts[a["id"]])
+            self.assertTrue(anchor + datetime.timedelta(days=1) <= start < anchor + datetime.timedelta(days=4), start)
+            self.assertIsNone(a["started_at"])
+            self.assertIsNone(a["completed_at"])
+        payments = {p["appointment_id"]: p for p in rows["public.appointment_payments"]}
+        for a in upcoming:
+            p = payments[a["id"]]
+            if p["mode"] == "integrated":
+                self.assertEqual((p["paid_cents"], p["pending_cents"], p["delivered_cents"]), (p["agreed_cents"], p["agreed_cents"], 0))
+
+
 class Reset(unittest.TestCase):
     def test_reset_selects_only_what_the_plan_created_and_never_profile_zero(self):
         plan = demo_data.build_plan(ANCHOR)

@@ -2,7 +2,9 @@
 -- Only the service role (the script, with the key from .env) can call it; the app and visitors cannot.
 -- The plan is past history: it is inserted as rows (the RPCs only accept future times), claims only profiles that
 -- have no owner, never duplicates (fixed ids, on conflict do nothing) and creates no notices. The reset deletes the
--- conversations between demo accounts with all that hangs from them, and frees the claimed profiles.
+-- conversations between demo accounts with all that hangs from them (notices included), and frees the claimed
+-- profiles. The plan also brings a few confirmed visits in the next days (Pro Asistente, for the confirmación de
+-- visita); the reset removes them like the rest.
 
 -- Allowed tables, in insertion order. Anything else is refused.
 create function private.demo_tables()
@@ -151,6 +153,11 @@ begin
     with sources as (delete from private.review_sources s where s.appointment_id = any(appointments) returning s.review_id)
     delete from public.reviews r using sources where r.id = sources.review_id;
     get diagnostics deleted = row_count; result := result || jsonb_build_object('public.reviews', deleted);
+    -- Notices about these conversations and appointments (messages, events, call notice and confirmación de visita of
+    -- an upcoming visit) go too; their push deliveries cascade.
+    delete from private.notices n where n.source_id = any(appointments)
+        or n.payload->>'conversation_id' = any(conversations::text[])
+        or n.payload->>'appointment_id' = any(appointments::text[]);
     delete from public.visit_confirmations v where v.appointment_id = any(appointments);
     delete from public.appointment_events e where e.appointment_id = any(appointments);
     delete from public.appointment_payments p where p.appointment_id = any(appointments);

@@ -257,6 +257,7 @@ def materialize(anchor, rng, accounts, jobs, inquiries):
         appointment(history, job, cid, scenario, start, end, requested, proposed, confirmed)
         previous_end[key] = datetime.datetime.fromisoformat(history.rows["public.appointments"][-1]["completed_at"])
         conversations[key] = cid
+    upcoming_visits(history, jobs, conversations)
     for professional, client in inquiries:
         question, answer, close = content.INQUIRIES[professional["trade"]]
         contact = history.at(rng.randint(3, HISTORY_DAYS - 5), rng.randint(9, 21), rng.randint(0, 59))
@@ -270,6 +271,63 @@ def materialize(anchor, rng, accounts, jobs, inquiries):
     history.reads({cid: (demo_owner(accounts, key[0]), key[1]) for key, cid in conversations.items()})
     search_appearances(history, accounts)
     return history.rows
+
+
+def upcoming_visits(history, jobs, conversations):
+    """One confirmed visit in the next days for each Pro Asistente professional, with a client it already served, so
+    the confirmación de visita («¿Estarás en casa?» two hours before) can be shown live. Agreed before the anchor;
+    only its start lies ahead. Its own random stream keeps the rest of the plan unchanged."""
+    rng = random.Random(9401)
+    served = {}
+    for job in jobs:
+        if job["professional"]["plan"] == "assistant":
+            served.setdefault(job["professional"]["profile_id"], (job["professional"], job["client"]))
+    for number, (professional, client) in enumerate(served[k] for k in sorted(served)):
+        cid = conversations[(professional["profile_id"], client["id"])]
+        scenario = rng.choice(content.SCENARIOS[professional["trade"]])
+        start = history.at(-(number + 1), (10, 12, 17)[number])
+        end = start + datetime.timedelta(minutes=min(scenario["minutes"], 180))
+        contact = max(history.at(2, 10 + number), history.last_message[cid] + datetime.timedelta(hours=1))
+        history.message(cid, client["id"], "Hola de nuevo. " + scenario["open"].split(". ", 1)[-1], contact)
+        offered = contact + datetime.timedelta(minutes=rng.randint(5, 25))
+        history.message(cid, professional["id"], scenario["offer"], offered)
+        confirmed = offered + datetime.timedelta(minutes=rng.randint(10, 60))
+        if confirmed >= history.cutoff:
+            raise ValueError("An upcoming visit must be agreed before the anchor")
+        aid = demo_id("appointment", "upcoming", number)
+        pid = demo_id("proposal", aid)
+        total, mode = scenario["cents"], "direct" if number == 2 else "integrated"
+        protection = protection_cents(total) if mode == "integrated" else 0
+        history.rows["public.appointments"].append({
+            "id": aid, "conversation_id": cid, "profile_id": professional["profile_id"], "client_id": client["id"],
+            "professional_id": professional["id"], "request_id": demo_id("request", aid), "problem": scenario["problem"],
+            "requested_start": ts(start), "requested_end": ts(end), "address": client["home"]["address"],
+            "latitude": client["home"]["lat"], "longitude": client["home"]["lng"], "version": 2, "stage": "confirmed",
+            "created_at": ts(contact + datetime.timedelta(minutes=2)), "location_shared_at": ts(confirmed),
+            "started_at": None, "done_at": None, "reminder_due_at": None, "close_due_at": None, "completed_at": None,
+            "completion": None, "reminded_at": None})
+        history.rows["public.appointment_proposals"].append({
+            "id": pid, "appointment_id": aid, "author_id": professional["id"], "version": 1,
+            "request_id": demo_id("request", pid), "scope": scenario["scope"], "start_at": ts(start), "end_at": ts(end),
+            "duration_minutes": int((end - start).total_seconds() // 60), "amount_cents": total, "visit_fee_cents": None,
+            "materials_included": professional["trade"] in ("plumbing", "painting", "cleaning"), "travel_included": True,
+            "status": "accepted", "created_at": ts(offered), "decided_at": ts(confirmed)})
+        history.rows["public.agenda_reservations"].append({
+            "id": demo_id("reservation", aid), "profile_id": professional["profile_id"],
+            "professional_id": professional["id"], "kind": "appointment", "during": f"[{ts(start)},{ts(end)})",
+            "appointment_id": aid, "proposal_id": pid, "created_at": ts(confirmed)})
+        integrated = mode == "integrated"
+        history.rows["public.appointment_payments"].append({
+            "appointment_id": aid, "proposal_id": pid, "client_id": client["id"], "professional_id": professional["id"],
+            "request_id": demo_id("payment", aid), "mode": mode, "agreed_cents": total,
+            "paid_cents": total if integrated else 0, "pending_cents": total if integrated else 0, "refunded_cents": 0,
+            "delivered_cents": 0, "simulated": True, "created_at": ts(confirmed),
+            "protection_paid_cents": protection, "protection_refunded_cents": 0})
+        if integrated:
+            for name, cents, concept in (("work", total, "work"), ("protection", protection, "protection")):
+                history.rows["public.payment_movements"].append({
+                    "id": demo_id("movement", aid, name), "appointment_id": aid, "kind": "paid", "amount_cents": cents,
+                    "actor_id": client["id"], "created_at": ts(confirmed), "concept": concept, "warranty_claim_id": None})
 
 
 def demo_owner(accounts, profile_id):

@@ -4,7 +4,7 @@
 -- Fixtures use the ...9400NN range.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33940', 'Prueba Demo', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -135,6 +135,24 @@ insert into public.chat_messages(conversation_id, author_id, request_id, body) v
 insert into public.appointment_events(appointment_id, kind, actor_id, recipient_id) values
  ('30000000-0000-0000-0000-000000940001', 'review_published', '00000000-0000-0000-0000-000000940002', '00000000-0000-0000-0000-000000940001');
 
+-- An upcoming confirmed visit of the Pro Asistente demo profile (as the plan brings for the next days) is asked about
+-- two hours before; the reset removes it with its confirmation and its notices.
+insert into public.appointments(id, conversation_id, profile_id, client_id, professional_id, request_id, problem,
+  requested_start, requested_end, address, latitude, longitude, version, stage) values
+ ('30000000-0000-0000-0000-000000940002', '20000000-0000-0000-0000-000000940001', '10000000-0000-0000-0000-000000940001',
+  '00000000-0000-0000-0000-000000940002', '00000000-0000-0000-0000-000000940001', '30000000-0000-0000-0000-0000009400ab',
+  'Grifo', now() + interval '100 minutes', now() + interval '160 minutes', 'Calle Prueba 1', 43.05, -5.95, 2, 'confirmed');
+insert into public.appointment_proposals(id, appointment_id, author_id, version, request_id, scope, start_at, end_at,
+  duration_minutes, amount_cents, status, decided_at) values
+ ('31000000-0000-0000-0000-000000940002', '30000000-0000-0000-0000-000000940002', '00000000-0000-0000-0000-000000940001', 1,
+  '31000000-0000-0000-0000-0000009400ab', 'Cambio de grifo', now() + interval '100 minutes', now() + interval '160 minutes',
+  60, 5000, 'accepted', now());
+insert into public.agenda_reservations(profile_id, professional_id, kind, during, appointment_id, proposal_id) values
+ ('10000000-0000-0000-0000-000000940001', '00000000-0000-0000-0000-000000940001', 'appointment',
+  tstzrange(now() + interval '100 minutes', now() + interval '160 minutes', '[)'),
+  '30000000-0000-0000-0000-000000940002', '31000000-0000-0000-0000-000000940002');
+select private.run_call_notices();
+
 set local role authenticated;
 select throws_ok($$select public.demo_data_reset((select body from demo_plan))$$, '42501', null, 'app accounts cannot reset');
 reset role;
@@ -146,6 +164,11 @@ select is((select count(*)::int from public.conversations where id = '20000000-0
         + (select count(*)::int from private.review_sources where review_id = '34000000-0000-0000-0000-000000940001')
         + (select count(*)::int from private.search_appearances where profile_id = '10000000-0000-0000-0000-000000940001'), 0,
   'every listed row is gone');
+select is((select count(*)::int from public.appointments where id = '30000000-0000-0000-0000-000000940002')
+        + (select count(*)::int from public.visit_confirmations where appointment_id = '30000000-0000-0000-0000-000000940002')
+        + (select count(*)::int from private.notices where source_id = '30000000-0000-0000-0000-000000940002'
+             or payload->>'appointment_id' = '30000000-0000-0000-0000-000000940002'), 0,
+  'an upcoming visit goes with its confirmation and notices');
 select is((select count(*)::int from public.conversations where id = '20000000-0000-0000-0000-000000940002'), 1,
   'a conversation with a real account is never deleted');
 select is((select owner_id from private.professional_profiles where id = '10000000-0000-0000-0000-000000940001'), null,

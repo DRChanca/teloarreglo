@@ -24,6 +24,10 @@ Analíticas del negocio tengan datos:
   - 2 reclamaciones de garantía resueltas: una pagada (la mitad del trabajo, desde el fondo) y otra rechazada;
   - 1 ausencia: incidencia «no realizada» con devolución del trabajo, de la Protección y compensación de 10 €;
   - contadores diarios de apariciones en búsquedas para las Estadísticas y los oficios más buscados.
+- **Visitas próximas**: una cita confirmada por cada profesional Pro Asistente, en los tres días siguientes a la fecha
+  de referencia (10:00, 12:00 y 17:00; dos con pago integrado y una directa), con un cliente al que ya atendió. Sirven
+  para enseñar en directo la confirmación de visita («¿Estarás en casa?» dos horas antes y «El cliente confirmó»).
+  Se acordaron antes de la fecha de referencia; solo su inicio queda por delante.
 - Los tiempos de respuesta dependen del plan (Pro Asistente responde antes). Nadie escribe de madrugada.
 
 Riesgo aceptado: los teléfonos desde 600 000 000 pueden ser de personas reales. **No pulses «Llamar»** con estas
@@ -57,8 +61,8 @@ python3 scripts/demo_data.py --reset         # borra solo lo que creó el script
   de `DEMO_PASSWORD` y los datos de cuenta se vuelven a guardar con los mismos valores.
 - `--reset` borra:
   - las conversaciones **entre dos cuentas de demo** y todo lo que cuelga de ellas (también lo que esas cuentas
-    hayan añadido durante la presentación: mensajes, citas, cambios, avisos de cita, reseñas, incidencias y
-    reclamaciones);
+    hayan añadido durante la presentación: mensajes, citas, cambios, avisos, reseñas, incidencias y
+    reclamaciones), incluidas las visitas próximas con su confirmación de visita;
   - los contadores de búsqueda del plan;
   - el dueño, el plan y la agenda de los 20 perfiles reclamados, que vuelven al catálogo sin dueño;
   - las 32 cuentas, solo si su correo coincide con el del plan.
