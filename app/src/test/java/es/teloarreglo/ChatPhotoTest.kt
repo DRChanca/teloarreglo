@@ -19,6 +19,12 @@ class ChatPhotoTest {
         assertEquals(1600 to 1600, photoSize(1601, 1601))
     }
 
+    @Test fun aPhotoForAvelinoIsReducedTo1568PixelsOnItsLongerSide() {
+        assertEquals(1568 to 1176, photoSize(4000, 3000, es.teloarreglo.chat.AVELINO_PHOTO_MAX_SIDE))
+        assertEquals(882 to 1568, photoSize(1800, 3200, es.teloarreglo.chat.AVELINO_PHOTO_MAX_SIDE))
+        assertEquals(1500 to 1000, photoSize(1500, 1000, es.teloarreglo.chat.AVELINO_PHOTO_MAX_SIDE))
+    }
+
     @Test fun aSmallerImageIsNeverEnlarged() {
         assertEquals(640 to 480, photoSize(640, 480))
         assertEquals(1600 to 10, photoSize(1600, 10))

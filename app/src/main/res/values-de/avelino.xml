@@ -1,0 +1,46 @@
+<resources>
+    <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
+    <string name="avelino_entry_title">Du weißt nicht, wen du anrufen sollst?</string>
+    <string name="avelino_entry_text">Erzähl Avelino von dem Problem, gern mit Fotos, und er empfiehlt dir Fachkräfte in der Nähe deines Zuhauses.</string>
+    <string name="avelino_entry_action">Mit Avelino sprechen</string>
+    <string name="avelino_entry_no_home_text">Avelino empfiehlt Fachkräfte in der Nähe deines Zuhauses. Um mit ihm zu sprechen, gib zuerst an, wo du wohnst.</string>
+    <string name="avelino_entry_no_home_action">Mein Zuhause angeben</string>
+    <string name="avelino_entry_sign_in_text">Avelino empfiehlt Fachkräfte in der Nähe deines Zuhauses. Um mit ihm zu sprechen, melde dich in deinem Konto an.</string>
+    <string name="avelino_subtitle">Berater von Teloarreglo</string>
+    <string name="avelino_new">Neue Beratung</string>
+    <string name="avelino_new_confirm_title">Eine neue Beratung beginnen?</string>
+    <string name="avelino_new_confirm_text">Avelino vergisst, was du ihm erzählt hast. Bereits gesendete Anfragen ändern sich nicht.</string>
+    <string name="avelino_new_confirm_action">Neu beginnen</string>
+    <string name="avelino_privacy">Avelino sieht weder deine Adresse noch deine Telefonnummer, nur deine Gemeinde.</string>
+    <string name="avelino_greeting">Hallo, ich bin Avelino. Erzähl mir, was zu Hause los ist, und füge, wenn es hilft, bis zu 3 Fotos hinzu. Ich empfehle dir Fachkräfte in der Nähe deines Zuhauses und bereite die Terminanfrage vor: Du prüfst sie und sendest sie ab.</string>
+    <string name="avelino_typing">Avelino schreibt…</string>
+    <string name="avelino_simulated">Simulierte Antwort</string>
+    <string name="avelino_safety_title">Zuerst, zu deiner Sicherheit</string>
+    <string name="avelino_input">Schreib Avelino</string>
+    <string name="avelino_add_photo">Foto hinzufügen (%1$d von 3)</string>
+    <string name="avelino_remove_photo">Foto %1$d entfernen</string>
+    <string name="avelino_photo_attached">Foto %1$d angehängt</string>
+    <string name="avelino_photos_count">Fotos: %1$d/3</string>
+    <string name="avelino_no_messages">Keine Nachrichten bis morgen</string>
+    <string name="avelino_preparing_photo">Foto wird vorbereitet…</string>
+    <string name="avelino_recommended_title">Mein Vorschlag:</string>
+    <string name="avelino_open_search">Suche öffnen</string>
+    <string name="avelino_limit_title">Du hast die 20 Nachrichten von heute verbraucht</string>
+    <string name="avelino_limit_text">Du kannst ab %1$s wieder schreiben. Fachkräfte wählen, das Datum und die Anfrage senden funktionieren weiterhin. Inzwischen kannst du selbst in der Suche suchen.</string>
+    <string name="avelino_full_title">Diese Beratung hat 20 Nachrichten erreicht</string>
+    <string name="avelino_full_text">Beginne eine neue, um weiterzumachen; diese bleibt gespeichert.</string>
+    <string name="avelino_busy">Avelino antwortet noch auf deine vorige Nachricht. Warte einen Moment und sende sie erneut.</string>
+    <string name="avelino_offline">Senden nicht möglich. Prüfe die Verbindung; deine Nachricht ist noch da.</string>
+    <string name="avelino_error">Avelino ist gerade nicht verfügbar. Deine Nachricht ist noch da; versuch es erneut.</string>
+    <string name="avelino_closed">Diese Beratung wurde geschlossen. Deine Nachricht ist noch da, um eine neue zu beginnen.</string>
+    <string name="avelino_home_required">Avelino muss wissen, wo du wohnst.</string>
+    <string name="avelino_photo_limit">Diese Beratung hat bereits 3 Fotos.</string>
+    <string name="avelino_photo_unsupported">Nur JPEG- oder PNG-Fotos können hinzugefügt werden. Wähle ein anderes.</string>
+    <string name="avelino_rejected">Avelino konnte das gerade nicht verwenden. Schreib ihm mit deinen eigenen Worten.</string>
+    <string name="avelino_access">Melde dich erneut an, um mit Avelino zu sprechen.</string>
+    <string name="avelino_load_error">Die Beratung konnte nicht geladen werden.</string>
+    <plurals name="avelino_messages_left">
+        <item quantity="one">Du hast heute noch %d Nachricht</item>
+        <item quantity="other">Du hast heute noch %d Nachrichten</item>
+    </plurals>
+</resources>

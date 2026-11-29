@@ -153,6 +153,15 @@ class TeloarregloApplication : Application() {
                 token = { c.auth.currentAccessTokenOrNull() }, quotaReader = { es.teloarreglo.assistant.readAssistantQuota(c) })
         }
     }
+    /** Avelino (#108): turns through the Edge Function `avelino`; the Consulta, quota and photos through Supabase. */
+    val avelino: es.teloarreglo.avelino.Avelino? by lazy {
+        client?.let { c ->
+            // Up to 25 s per call to Claude on the server, plus the search: more than OkHttp's default 10 s.
+            val http = HttpClient(OkHttp) { engine { config { readTimeout(45, java.util.concurrent.TimeUnit.SECONDS) } } }
+            es.teloarreglo.avelino.HttpAvelino(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, http,
+                token = { c.auth.currentAccessTokenOrNull() }, store = es.teloarreglo.avelino.SupabaseAvelinoStore(c))
+        }
+    }
     /** Confirmación de visita (#92): the client's answer to «¿Estarás en casa?». */
     val visitConfirmations: es.teloarreglo.appointments.VisitConfirmations? by lazy {
         client?.let { es.teloarreglo.appointments.SupabaseVisitConfirmations(it) }

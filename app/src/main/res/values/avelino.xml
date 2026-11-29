@@ -1,0 +1,47 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
+    <string name="avelino_entry_title">¿No sabes a quién llamar?</string>
+    <string name="avelino_entry_text">Cuéntale el problema a Avelino, con fotos si quieres, y te recomienda profesionales cerca de tu casa.</string>
+    <string name="avelino_entry_action">Hablar con Avelino</string>
+    <string name="avelino_entry_no_home_text">Avelino recomienda profesionales cerca de tu casa. Para hablar con él, indica antes dónde está tu casa.</string>
+    <string name="avelino_entry_no_home_action">Indicar mi casa</string>
+    <string name="avelino_entry_sign_in_text">Avelino recomienda profesionales cerca de tu casa. Para hablar con él, entra en tu cuenta.</string>
+    <string name="avelino_subtitle">Consultor de Teloarreglo</string>
+    <string name="avelino_new">Nueva consulta</string>
+    <string name="avelino_new_confirm_title">¿Empezar una nueva consulta?</string>
+    <string name="avelino_new_confirm_text">Avelino olvidará lo que le has contado. Las solicitudes ya enviadas no cambian.</string>
+    <string name="avelino_new_confirm_action">Empezar de nuevo</string>
+    <string name="avelino_privacy">Avelino no ve tu dirección ni tu teléfono; solo tu concejo.</string>
+    <string name="avelino_greeting">Hola, soy Avelino. Cuéntame qué pasa en casa y, si ayuda, añade hasta 3 fotos. Te recomendaré profesionales cerca de tu casa y te dejaré preparada la solicitud de cita: tú la revisas y la envías.</string>
+    <string name="avelino_typing">Avelino está escribiendo…</string>
+    <string name="avelino_simulated">Respuesta simulada</string>
+    <string name="avelino_safety_title">Antes de nada, por seguridad</string>
+    <string name="avelino_input">Escribe a Avelino</string>
+    <string name="avelino_add_photo">Añadir foto (%1$d de 3)</string>
+    <string name="avelino_remove_photo">Quitar foto %1$d</string>
+    <string name="avelino_photo_attached">Foto %1$d adjunta</string>
+    <string name="avelino_photos_count">Fotos: %1$d/3</string>
+    <string name="avelino_no_messages">Sin mensajes hasta mañana</string>
+    <string name="avelino_preparing_photo">Preparando la foto…</string>
+    <string name="avelino_recommended_title">Te propongo:</string>
+    <string name="avelino_open_search">Abrir la Búsqueda</string>
+    <string name="avelino_limit_title">Has usado los 20 mensajes de hoy</string>
+    <string name="avelino_limit_text">Podrás volver a escribir a partir del %1$s. Elegir profesionales, la fecha y enviar la solicitud siguen funcionando. Mientras, puedes buscar tú en la Búsqueda.</string>
+    <string name="avelino_full_title">Esta consulta ha llegado a 20 mensajes</string>
+    <string name="avelino_full_text">Empieza una nueva para seguir; esta queda guardada.</string>
+    <string name="avelino_busy">Avelino aún está respondiendo a tu mensaje anterior. Espera un momento y vuelve a enviarlo.</string>
+    <string name="avelino_offline">No se pudo enviar. Comprueba la conexión; tu mensaje sigue aquí.</string>
+    <string name="avelino_error">Avelino no está disponible ahora. Tu mensaje sigue aquí; inténtalo de nuevo.</string>
+    <string name="avelino_closed">Esta consulta se ha cerrado. Tu mensaje sigue aquí para empezar otra.</string>
+    <string name="avelino_home_required">Avelino necesita saber dónde está tu casa.</string>
+    <string name="avelino_photo_limit">Esta consulta ya tiene 3 fotos.</string>
+    <string name="avelino_photo_unsupported">Solo se pueden añadir fotos JPEG o PNG. Elige otra.</string>
+    <string name="avelino_rejected">Avelino no ha podido usar eso ahora. Escríbele con tus palabras.</string>
+    <string name="avelino_access">Vuelve a entrar en tu cuenta para hablar con Avelino.</string>
+    <string name="avelino_load_error">No se pudo cargar la consulta.</string>
+    <plurals name="avelino_messages_left">
+        <item quantity="one">Te queda %d mensaje hoy</item>
+        <item quantity="many">Te quedan %d mensajes hoy</item>
+        <item quantity="other">Te quedan %d mensajes hoy</item>
+    </plurals>
+</resources>

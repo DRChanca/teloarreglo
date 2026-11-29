@@ -21,7 +21,7 @@ enum class Tab(@DrawableRes val icon: Int, @StringRes val label: Int) {
 /** What the main activity shows; only the main screens keep the bottom bar. */
 enum class MainScreen(val showsBar: Boolean) {
     CATALOGUE(true), CHATS(true), NOTICES(true), ACCESS(true),
-    CONVERSATION(false), NAME_STEP(false), HOME_STEP(false), PHONE_STEP(false), HOME_EDITOR(false), PROFILE_EDITOR(false),
+    CONVERSATION(false), AVELINO(false), NAME_STEP(false), HOME_STEP(false), PHONE_STEP(false), HOME_EDITOR(false), PROFILE_EDITOR(false),
     /** An email link (new password or invalid link) that must be answered before navigating. */
     EMAIL_LINK(false),
 }
@@ -34,6 +34,8 @@ data class Session(
     /** Contact phone (#74): third mandatory step, after the name and the home. */
     val mustGivePhone: Boolean = false,
     val emailLinkPending: Boolean = false,
+    /** The account has a saved home: Avelino (#108) only opens with one. */
+    val hasHome: Boolean = true,
 )
 
 /**
@@ -50,6 +52,8 @@ data class Navigation(
     val conversation: Conversation? = null,
     val profileEditor: Boolean = false,
     val editingHome: Boolean = false,
+    /** The Consulta with Avelino (#108), opened from the search. */
+    val avelino: Boolean = false,
     /** Tab a profile or conversation was opened from, so that Back returns there (#46, story 21). */
     val returnTo: Tab? = null,
 ) {
@@ -62,6 +66,12 @@ data class Navigation(
     fun openFromNotice(conversation: Conversation) = Navigation(Tab.CHATS, conversation = conversation, returnTo = Tab.NOTICES)
     fun openConversation(conversation: Conversation) =
         copy(tab = Tab.CHATS, contactProfile = null, conversation = conversation)
+    /** «Hablar con Avelino»: visitors sign in first; without a home the home is asked for and Avelino does not open. */
+    fun talkToAvelino(session: Session): Navigation = when {
+        !session.connected -> Navigation(Tab.ACCOUNT)
+        !session.hasHome -> Navigation(Tab.HOME).editHome()
+        else -> Navigation(Tab.HOME, avelino = true)
+    }
     fun editProfile() = copy(profileEditor = true)
     fun editHome() = copy(editingHome = true)
     fun doneEditingHome() = copy(editingHome = false)
@@ -73,6 +83,7 @@ data class Navigation(
         editingHome && session.connected -> MainScreen.HOME_EDITOR
         profileEditor -> MainScreen.PROFILE_EDITOR
         session.emailLinkPending -> MainScreen.EMAIL_LINK
+        tab == Tab.HOME && avelino && session.connected && session.hasHome -> MainScreen.AVELINO
         tab == Tab.HOME -> MainScreen.CATALOGUE
         !session.connected -> MainScreen.ACCESS
         tab == Tab.NOTICES -> MainScreen.NOTICES
@@ -83,6 +94,7 @@ data class Navigation(
     /** Where Back goes; null leaves the app. A profile open in the catalogue closes itself first. */
     fun back(): Navigation? = when {
         editingHome -> doneEditingHome()
+        avelino -> copy(avelino = false)
         profileEditor -> copy(profileEditor = false)
         tab == Tab.CHATS && conversation != null && profile == null ->
             returnTo?.let { Navigation(it) } ?: copy(conversation = null)

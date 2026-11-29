@@ -176,10 +176,19 @@ class AvelinoTest {
             override suspend fun userId() = "U-1"
             override suspend fun rpc(name: String) = error("not used")
             override suspend fun upload(path: String, bytes: ByteArray, contentType: String) { uploads += Triple(path, bytes.size, contentType) }
+            override suspend fun signedUrl(path: String) = error("not used")
         }
         val client = HttpAvelino("https://a.example.org", "k", HttpClient(MockEngine { error("never") }), token = { "t" },
             store = store, newId = { "F-9" })
         assertEquals("u-1/k-1/f-9.jpg", client.uploadPhoto("K-1", ByteArray(3)))
         assertEquals(listOf(Triple("u-1/k-1/f-9.jpg", 3, "image/jpeg")), uploads)
+    }
+
+    @Test fun everyTextOfAvelinoIsInTheFourLanguages() {
+        fun names(folder: String) = Regex("""<(?:string|plurals) name="(avelino_[a-z_]+)"""")
+            .findAll(java.io.File("src/main/res/$folder/avelino.xml").readText()).map { it.groupValues[1] }.toSet()
+        val spanish = names("values")
+        assertTrue(spanish.size > 30)
+        for (folder in listOf("values-de", "values-en", "values-fr")) assertEquals(folder, spanish, names(folder))
     }
 }

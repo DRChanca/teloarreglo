@@ -1,0 +1,47 @@
+<resources>
+    <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
+    <string name="avelino_entry_title">Vous ne savez pas qui appeler ?</string>
+    <string name="avelino_entry_text">Racontez le problème à Avelino, avec des photos si vous voulez, et il vous recommande des professionnels près de chez vous.</string>
+    <string name="avelino_entry_action">Parler avec Avelino</string>
+    <string name="avelino_entry_no_home_text">Avelino recommande des professionnels près de chez vous. Pour lui parler, indiquez d’abord où se trouve votre domicile.</string>
+    <string name="avelino_entry_no_home_action">Indiquer mon domicile</string>
+    <string name="avelino_entry_sign_in_text">Avelino recommande des professionnels près de chez vous. Pour lui parler, connectez-vous à votre compte.</string>
+    <string name="avelino_subtitle">Conseiller de Teloarreglo</string>
+    <string name="avelino_new">Nouvelle consultation</string>
+    <string name="avelino_new_confirm_title">Commencer une nouvelle consultation ?</string>
+    <string name="avelino_new_confirm_text">Avelino oubliera ce que vous lui avez raconté. Les demandes déjà envoyées ne changent pas.</string>
+    <string name="avelino_new_confirm_action">Recommencer</string>
+    <string name="avelino_privacy">Avelino ne voit ni votre adresse ni votre téléphone ; seulement votre commune.</string>
+    <string name="avelino_greeting">Bonjour, je suis Avelino. Dites-moi ce qui se passe chez vous et, si cela aide, ajoutez jusqu’à 3 photos. Je vous recommanderai des professionnels près de chez vous et je vous préparerai la demande de rendez-vous : vous la vérifiez et vous l’envoyez.</string>
+    <string name="avelino_typing">Avelino est en train d’écrire…</string>
+    <string name="avelino_simulated">Réponse simulée</string>
+    <string name="avelino_safety_title">Avant tout, pour votre sécurité</string>
+    <string name="avelino_input">Écrire à Avelino</string>
+    <string name="avelino_add_photo">Ajouter une photo (%1$d sur 3)</string>
+    <string name="avelino_remove_photo">Retirer la photo %1$d</string>
+    <string name="avelino_photo_attached">Photo %1$d jointe</string>
+    <string name="avelino_photos_count">Photos : %1$d/3</string>
+    <string name="avelino_no_messages">Plus de messages jusqu’à demain</string>
+    <string name="avelino_preparing_photo">Préparation de la photo…</string>
+    <string name="avelino_recommended_title">Je vous propose :</string>
+    <string name="avelino_open_search">Ouvrir la Recherche</string>
+    <string name="avelino_limit_title">Vous avez utilisé les 20 messages d’aujourd’hui</string>
+    <string name="avelino_limit_text">Vous pourrez écrire à nouveau à partir du %1$s. Choisir des professionnels, la date et envoyer la demande fonctionnent toujours. En attendant, vous pouvez chercher vous-même dans la Recherche.</string>
+    <string name="avelino_full_title">Cette consultation a atteint 20 messages</string>
+    <string name="avelino_full_text">Commencez-en une nouvelle pour continuer ; celle-ci reste enregistrée.</string>
+    <string name="avelino_busy">Avelino répond encore à votre message précédent. Attendez un instant et renvoyez-le.</string>
+    <string name="avelino_offline">Envoi impossible. Vérifiez la connexion ; votre message est toujours là.</string>
+    <string name="avelino_error">Avelino n’est pas disponible pour le moment. Votre message est toujours là ; réessayez.</string>
+    <string name="avelino_closed">Cette consultation a été fermée. Votre message est toujours là pour en commencer une autre.</string>
+    <string name="avelino_home_required">Avelino a besoin de savoir où se trouve votre domicile.</string>
+    <string name="avelino_photo_limit">Cette consultation a déjà 3 photos.</string>
+    <string name="avelino_photo_unsupported">Seules les photos JPEG ou PNG peuvent être ajoutées. Choisissez-en une autre.</string>
+    <string name="avelino_rejected">Avelino n’a pas pu utiliser cela pour le moment. Écrivez-lui avec vos mots.</string>
+    <string name="avelino_access">Reconnectez-vous pour parler avec Avelino.</string>
+    <string name="avelino_load_error">Impossible de charger la consultation.</string>
+    <plurals name="avelino_messages_left">
+        <item quantity="one">Il vous reste %d message aujourd’hui</item>
+        <item quantity="many">Il vous reste %d messages aujourd’hui</item>
+        <item quantity="other">Il vous reste %d messages aujourd’hui</item>
+    </plurals>
+</resources>

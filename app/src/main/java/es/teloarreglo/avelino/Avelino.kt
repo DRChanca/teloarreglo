@@ -210,6 +210,8 @@ interface Avelino {
     suspend fun close()
     /** Uploads a prepared JPEG for the Consulta [consultationId] and returns its storage path (sent with the message). */
     suspend fun uploadPhoto(consultationId: String, jpeg: ByteArray): String
+    /** A short signed URL to show a photo of the Consulta. */
+    suspend fun photoUrl(path: String): String
 }
 
 /** The Supabase side of Avelino (RPCs and the private bucket), kept apart so the HTTP part is testable. */
@@ -218,6 +220,7 @@ interface AvelinoStore {
     /** Raw JSON result of a parameterless RPC. */
     suspend fun rpc(name: String): String
     suspend fun upload(path: String, bytes: ByteArray, contentType: String)
+    suspend fun signedUrl(path: String): String
 }
 
 internal val avelinoJson = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
@@ -236,6 +239,7 @@ class HttpAvelino(
     override suspend fun consultation(): AvelinoConsultation? = decoded { parseConsultation(store().rpc("avelino_consultation")) }
     override suspend fun quota(): AvelinoQuota = decoded { parseQuota(store().rpc("avelino_quota")) }
     override suspend fun close() { store().rpc("close_avelino_consultation") }
+    override suspend fun photoUrl(path: String): String = store().signedUrl(path)
 
     override suspend fun uploadPhoto(consultationId: String, jpeg: ByteArray): String {
         val uid = store().userId() ?: throw AvelinoException(AvelinoFailure.ACCESS)

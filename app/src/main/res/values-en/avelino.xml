@@ -1,0 +1,46 @@
+<resources>
+    <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
+    <string name="avelino_entry_title">Not sure who to call?</string>
+    <string name="avelino_entry_text">Tell Avelino about the problem, with photos if you like, and he will recommend professionals near your home.</string>
+    <string name="avelino_entry_action">Talk to Avelino</string>
+    <string name="avelino_entry_no_home_text">Avelino recommends professionals near your home. To talk to him, first tell us where your home is.</string>
+    <string name="avelino_entry_no_home_action">Set my home</string>
+    <string name="avelino_entry_sign_in_text">Avelino recommends professionals near your home. To talk to him, sign in to your account.</string>
+    <string name="avelino_subtitle">Teloarreglo consultant</string>
+    <string name="avelino_new">New consultation</string>
+    <string name="avelino_new_confirm_title">Start a new consultation?</string>
+    <string name="avelino_new_confirm_text">Avelino will forget what you told him. Requests already sent do not change.</string>
+    <string name="avelino_new_confirm_action">Start again</string>
+    <string name="avelino_privacy">Avelino does not see your address or your phone; only your municipality.</string>
+    <string name="avelino_greeting">Hi, I am Avelino. Tell me what is going on at home and, if it helps, add up to 3 photos. I will recommend professionals near your home and prepare the appointment request: you review it and send it.</string>
+    <string name="avelino_typing">Avelino is typing…</string>
+    <string name="avelino_simulated">Simulated reply</string>
+    <string name="avelino_safety_title">First of all, for your safety</string>
+    <string name="avelino_input">Write to Avelino</string>
+    <string name="avelino_add_photo">Add photo (%1$d of 3)</string>
+    <string name="avelino_remove_photo">Remove photo %1$d</string>
+    <string name="avelino_photo_attached">Photo %1$d attached</string>
+    <string name="avelino_photos_count">Photos: %1$d/3</string>
+    <string name="avelino_no_messages">No messages until tomorrow</string>
+    <string name="avelino_preparing_photo">Preparing the photo…</string>
+    <string name="avelino_recommended_title">I suggest:</string>
+    <string name="avelino_open_search">Open the Search</string>
+    <string name="avelino_limit_title">You have used today\'s 20 messages</string>
+    <string name="avelino_limit_text">You can write again from %1$s. Choosing professionals, the date and sending the request still work. Meanwhile, you can search yourself in the Search.</string>
+    <string name="avelino_full_title">This consultation has reached 20 messages</string>
+    <string name="avelino_full_text">Start a new one to go on; this one stays saved.</string>
+    <string name="avelino_busy">Avelino is still answering your previous message. Wait a moment and send it again.</string>
+    <string name="avelino_offline">Could not send. Check your connection; your message is still here.</string>
+    <string name="avelino_error">Avelino is not available right now. Your message is still here; try again.</string>
+    <string name="avelino_closed">This consultation has been closed. Your message is still here to start another one.</string>
+    <string name="avelino_home_required">Avelino needs to know where your home is.</string>
+    <string name="avelino_photo_limit">This consultation already has 3 photos.</string>
+    <string name="avelino_photo_unsupported">Only JPEG or PNG photos can be added. Choose another one.</string>
+    <string name="avelino_rejected">Avelino could not use that right now. Write to him in your own words.</string>
+    <string name="avelino_access">Sign in again to talk to Avelino.</string>
+    <string name="avelino_load_error">Could not load the consultation.</string>
+    <plurals name="avelino_messages_left">
+        <item quantity="one">You have %d message left today</item>
+        <item quantity="other">You have %d messages left today</item>
+    </plurals>
+</resources>

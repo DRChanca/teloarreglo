@@ -23,6 +23,7 @@ class ConsultaSessionTest {
         override suspend fun consultation(): AvelinoConsultation? { calls += "consultation"; return open }
         override suspend fun quota(): AvelinoQuota = quota
         override suspend fun close() { calls += "close"; open = null }
+        override suspend fun photoUrl(path: String) = "https://signed/$path"
         override suspend fun uploadPhoto(consultationId: String, jpeg: ByteArray): String {
             if (uploadFails) throw AvelinoException(AvelinoFailure.NETWORK)
             val path = "u1/$consultationId/${jpeg.first()}.jpg"

@@ -192,6 +192,7 @@ class MainActivity : AppCompatActivity() {
                 connected = connectedUser != null && app.chat != null && app.notices != null,
                 mustGiveName = mustGiveName, mustGiveHome = mustGiveHome, mustGivePhone = mustGivePhone,
                 emailLinkPending = emailLinkPending,
+                hasHome = home != null,
             ))
             // Back from a tab goes Home; at Home it leaves the app. Mandatory steps keep the system default.
             val mandatory = screen == MainScreen.NAME_STEP || screen == MainScreen.HOME_STEP || screen == MainScreen.PHONE_STEP
@@ -274,6 +275,12 @@ class MainActivity : AppCompatActivity() {
                                 if (proximity != null) SearchSettings(proximity, app.searchPreferences.showMap, app.searchPreferences::showMap)
                             } },
                             onEditProfile = app.professionalProfiles?.let { { nav = nav.editProfile() } })
+                        MainScreen.AVELINO -> key(connectedUser) {
+                            AvelinoRoute(app.avelino!!, connectedUser!!,
+                                onBack = { nav = nav.back() ?: Navigation() },
+                                onOpenSearch = { trade -> app.searchSession?.trade?.value = trade; nav = nav.open(Tab.HOME) },
+                                onSetHome = { nav = nav.editHome() })
+                        }
                         MainScreen.CATALOGUE -> CatalogueScreen(app.catalogue,
                             initialProfileId = nav.profile, covers = app.covers, ownedProfileId = owner,
                             onContact = { nav = nav.showProfile(it).contact(it) },
@@ -281,7 +288,18 @@ class MainActivity : AppCompatActivity() {
                             onCloseProfile = nav.returnTo?.let { { nav = nav.back() ?: Navigation() } },
                             reviews = app.reviews, searchSession = app.searchSession,
                             showMap = app.searchPreferences.showMap,
-                            proximitySource = proximitySource)
+                            proximitySource = proximitySource,
+                            avelinoSlot = app.avelino?.let { {
+                                val entry = when {
+                                    connectedUser == null -> AvelinoEntry.SIGNED_OUT
+                                    home == null -> AvelinoEntry.NO_HOME
+                                    else -> AvelinoEntry.READY
+                                }
+                                AvelinoEntryCard(entry) {
+                                    nav = nav.talkToAvelino(Session(connected = connectedUser != null && app.chat != null &&
+                                        app.notices != null, hasHome = home != null))
+                                }
+                            } })
                     }
                 }
             }

@@ -63,6 +63,8 @@ fun CatalogueScreen(
     showMap: Boolean = false,
     /** Closes [initialProfileId] when it was opened from another tab; null closes it into the list. */
     onCloseProfile: (() -> Unit)? = null,
+    /** Entry to Avelino (#108): fixed at the top of the list, under the trade chips; null hides it. */
+    avelinoSlot: (@Composable () -> Unit)? = null,
 ) {
     // With the app's search (#59) the trade is kept there, so returning to the tab neither loses nor repeats it.
     val savedTrade = rememberSaveable { mutableStateOf<String?>(null) }
@@ -191,6 +193,7 @@ fun CatalogueScreen(
                     contentPadding = PaddingValues(TeloTheme.spacing.screen),
                     verticalArrangement = Arrangement.spacedBy(TeloTheme.spacing.medium),
                 ) {
+                    if (avelinoSlot != null) item(key = "avelino") { avelinoSlot() }
                     if (proximity != null) item(key = "proximity") { ProximityHeader(proximity) }
                     when {
                         // Skeleton until the order is known: cards never jump once shown.

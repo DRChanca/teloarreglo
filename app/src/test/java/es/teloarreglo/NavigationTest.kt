@@ -87,4 +87,28 @@ class NavigationTest {
         assertEquals(account, account.editProfile().back())
         assertEquals(account, account.editHome().back())
     }
+
+    @Test fun avelinoOpensFromTheSearchWithoutTheBarAndBackReturnsToTheSearch() {
+        val avelino = Navigation().talkToAvelino(client)
+        assertEquals(MainScreen.AVELINO, avelino.screen(client))
+        assertFalse(avelino.screen(client).showsBar)
+        assertEquals(MainScreen.CATALOGUE, avelino.back()!!.screen(client))
+    }
+
+    @Test fun withoutAHomeAvelinoDoesNotOpenAndTheHomeIsAskedFor() {
+        val homeless = Session(connected = true, hasHome = false)
+        val next = Navigation().talkToAvelino(homeless)
+        assertEquals(MainScreen.HOME_EDITOR, next.screen(homeless))
+        assertEquals(MainScreen.CATALOGUE, next.doneEditingHome().screen(homeless))
+        // A home that disappears while Avelino is open closes it.
+        assertEquals(MainScreen.CATALOGUE, Navigation().talkToAvelino(client).screen(homeless))
+    }
+
+    @Test fun visitorsAreAskedToSignInBeforeTalkingToAvelino() {
+        assertEquals(MainScreen.ACCESS, Navigation().talkToAvelino(visitor).screen(visitor))
+    }
+
+    @Test fun leavingAvelinoForTheSearchClosesIt() {
+        assertEquals(MainScreen.CATALOGUE, Navigation().talkToAvelino(client).open(Tab.HOME).screen(client))
+    }
 }

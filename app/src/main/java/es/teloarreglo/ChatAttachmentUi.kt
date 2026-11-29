@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -166,14 +167,18 @@ internal fun ChatAttachmentBubble(message: ChatMessage, attachments: ChatAttachm
 
 /** Opens a confirmed private photo through a short signed URL; tap shows it full screen. */
 @Composable
-internal fun ChatPhotoBubble(path: String, attachments: ChatAttachments) {
+internal fun ChatPhotoBubble(path: String, attachments: ChatAttachments) = ChatPhotoBubble(path, attachments::url)
+
+/** A private photo opened through [signedUrl] (#108: also the photos of a Consulta with Avelino). */
+@Composable
+internal fun ChatPhotoBubble(path: String, signedUrl: suspend (String) -> String, size: DpSize = DpSize(220.dp, 160.dp)) {
     var url by remember(path) { mutableStateOf<String?>(null) }
     var failed by remember(path) { mutableStateOf(false) }
     var retry by remember(path) { mutableIntStateOf(0) }
     var open by remember(path) { mutableStateOf(false) }
     LaunchedEffect(path, retry) {
         failed = false
-        try { url = attachments.url(path) }
+        try { url = signedUrl(path) }
         catch (error: Exception) {
             if (error is CancellationException) throw error
             failed = true
@@ -183,14 +188,14 @@ internal fun ChatPhotoBubble(path: String, attachments: ChatAttachments) {
     val description = stringResource(R.string.photo_message)
     val model = url?.let { ImageRequest.Builder(context).data(it).memoryCacheKey(path).diskCacheKey(path).build() }
     if (failed || model == null) {
-        Box(Modifier.size(220.dp, 160.dp).background(MaterialTheme.colorScheme.surface).testTag("chat_photo"),
+        Box(Modifier.size(size).background(MaterialTheme.colorScheme.surface).testTag("chat_photo"),
             contentAlignment = Alignment.Center) {
             if (failed) TextButton(onClick = { retry++ }) { Text(stringResource(R.string.photo_open_error)) }
             else CircularProgressIndicator()
         }
     } else {
         SubcomposeAsyncImage(model = model, contentDescription = description, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(220.dp, 160.dp).clickable { open = true }.testTag("chat_photo"),
+            modifier = Modifier.size(size).clickable { open = true }.testTag("chat_photo"),
             loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } },
             error = { TextButton(onClick = { url = null; retry++ }) { Text(stringResource(R.string.photo_open_error)) } })
     }
