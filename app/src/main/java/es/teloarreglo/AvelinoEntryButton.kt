@@ -5,13 +5,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -38,8 +39,8 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * Entry to Avelino in the search header (#112): the worker logo, top right. [onClick] receives the logo's centre in
- * root coordinates, where the screen expands from. Without a home or a session the description says why.
+ * Entry to Avelino in the search header (#112): his portrait (a worker in a hard hat with a trowel), top right.
+ * [onClick] receives the logo's centre in root coordinates, where the screen expands from. Without a home or a session the description says why.
  */
 @Composable
 fun AvelinoEntryButton(entry: AvelinoEntry, onClick: (Offset) -> Unit) {
@@ -49,14 +50,14 @@ fun AvelinoEntryButton(entry: AvelinoEntry, onClick: (Offset) -> Unit) {
         AvelinoEntry.NO_HOME -> R.string.avelino_entry_no_home_text
         AvelinoEntry.SIGNED_OUT -> R.string.avelino_entry_sign_in_text
     })
-    FilledTonalIconButton(
+    IconButton(
         onClick = { onClick(centre) },
-        shape = CircleShape,
-        modifier = Modifier.size(48.dp).testTag("avelino_entry_action")
+        modifier = Modifier.size(52.dp).testTag("avelino_entry_action")
             .onGloballyPositioned { centre = it.boundsInRoot().center }
             .semantics { contentDescription = description },
     ) {
-        Icon(painterResource(R.drawable.ic_avelino), contentDescription = null, Modifier.size(36.dp))
+        Image(painterResource(R.drawable.avelino_logo), contentDescription = null,
+            Modifier.size(52.dp).clip(CircleShape))
     }
 }
 
