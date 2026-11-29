@@ -151,6 +151,12 @@ fotos; le recomienda profesionales de la búsqueda y le prepara la solicitud de
 cita, que siempre envía el cliente.
 _Evitar_: Asistente (reservado al del profesional), bot, chat de IA
 
+**Solicitud de cita**:
+Petición que el cliente envía a un profesional con el problema, la fecha, la
+franja y la dirección; las fotos las aporta en su conversación. La prepare o no
+Avelino, siempre es del cliente.
+_Evitar_: reserva, encargo, petición de Avelino
+
 **Experiencia en el problema**:
 Citas cerradas de un perfil, con el trabajo reconocido, cuyo tipo de problema
 es el mismo; solo cuentan las solicitadas con Avelino. Avelino la pondera junto
