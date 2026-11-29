@@ -49,3 +49,8 @@ verify_jwt = false
 # Secret ANTHROPIC_API_KEY (Claude Haiku); without it the function returns simulated drafts.
 [functions.assistant-draft]
 verify_jwt = true
+
+# Avelino (#107): called by the app with the client's session; the database checks home, quota and the Consulta.
+# Secret ANTHROPIC_API_KEY (Claude Haiku); without it the function answers the simulated script.
+[functions.avelino]
+verify_jwt = true
