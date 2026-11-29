@@ -143,14 +143,10 @@
     <string name="profile_review_rejected_first">Rejected. It does not appear in the catalogue.</string>
     <string name="profile_review_rejected_change">Changes rejected. The previously approved version stays visible.</string>
     <string name="subscription_title">Plans for professionals</string>
-    <string name="subscription_price">%1$s per month</string>
     <string name="subscription_proposal">Proposed provisional price. It is optional: your free profile stays complete.</string>
     <string name="subscription_open">See plans and try the simulation</string>
-    <string name="subscription_benefits_title">What the subscription would add</string>
-    <string name="subscription_benefit_stats">Statistics on enquiries and appointments</string>
     <string name="subscription_benefit_export">Calendar export</string>
     <string name="subscription_benefit_templates">Quote templates</string>
-    <string name="subscription_benefit_featured">“Featured” slots in searches within your areas</string>
     <string name="catalogue_featured_profile">Featured profile</string>
     <string name="subscription_featured_badge">Featured</string>
     <string name="subscription_featured_title">This is how a promoted slot is labelled</string>
@@ -165,10 +161,6 @@
     <string name="subscription_free_payments">Optional in-app payments</string>
     <string name="subscription_free_reviews">Reviews</string>
     <string name="subscription_no_verification">The subscription does not buy verification or profile review.</string>
-    <string name="subscription_state_free">Now: free profile</string>
-    <string name="subscription_state_simulated">Now: simulated subscription, no charge</string>
-    <string name="subscription_try">Try the subscription (simulation)</string>
-    <string name="subscription_cancel">Back to the free profile</string>
     <string name="subscription_no_charge">Simulation: no card or bank details are requested, nothing is charged, renewed or invoiced.</string>
     <string name="subscription_load_error">The subscription could not be loaded. Check your connection.</string>
     <string name="subscription_error_access">You do not have permission or your session has expired. Nothing has changed.</string>

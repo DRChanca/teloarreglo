@@ -143,14 +143,10 @@
     <string name="profile_review_rejected_first">Refusé. Il n’apparaît pas dans le catalogue.</string>
     <string name="profile_review_rejected_change">Modifications refusées. La version approuvée précédente reste visible.</string>
     <string name="subscription_title">Formules pour les professionnels</string>
-    <string name="subscription_price">%1$s par mois</string>
     <string name="subscription_proposal">Prix provisoire proposé. Il est facultatif : votre profil gratuit reste complet.</string>
     <string name="subscription_open">Voir les formules et essayer la simulation</string>
-    <string name="subscription_benefits_title">Ce que l’abonnement ajouterait</string>
-    <string name="subscription_benefit_stats">Statistiques des demandes et des rendez-vous</string>
     <string name="subscription_benefit_export">Export de l’agenda</string>
     <string name="subscription_benefit_templates">Modèles de devis</string>
-    <string name="subscription_benefit_featured">Emplacements « En vedette » dans les recherches de vos zones</string>
     <string name="catalogue_featured_profile">Profil en vedette</string>
     <string name="subscription_featured_badge">En vedette</string>
     <string name="subscription_featured_title">Voici comment un emplacement promu est signalé</string>
@@ -165,10 +161,6 @@
     <string name="subscription_free_payments">Paiements facultatifs dans l’application</string>
     <string name="subscription_free_reviews">Avis</string>
     <string name="subscription_no_verification">L’abonnement n’achète ni la vérification ni la révision du profil.</string>
-    <string name="subscription_state_free">Actuellement : profil gratuit</string>
-    <string name="subscription_state_simulated">Actuellement : abonnement simulé, sans paiement</string>
-    <string name="subscription_try">Essayer l’abonnement (simulation)</string>
-    <string name="subscription_cancel">Revenir au profil gratuit</string>
     <string name="subscription_no_charge">Simulation : aucune carte ni coordonnée bancaire n’est demandée, rien n’est débité, renouvelé ni facturé.</string>
     <string name="subscription_load_error">Impossible de consulter l’abonnement. Vérifiez la connexion.</string>
     <string name="subscription_error_access">Vous n’avez pas l’autorisation ou votre session a expiré. Rien n’a changé.</string>
