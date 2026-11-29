@@ -119,7 +119,7 @@ $$;
 --   p_consultation_id: the open Consulta, or the id the app chose for a new one (its photos are already uploaded under
 --   that id); null uses the open one or opens a new one. p_counts = false is for button actions that do not call
 --   Claude: no text needed, no photos, nothing counted, and it never opens a Consulta.
--- Returns the turn number to save, what remains, the scrubbed text, the raw history (every saved api_messages, in
+-- Returns the turn number to save, what remains, the scrubbed text, the raw history (`history`: every saved api_messages, in
 -- order), the state saved with the last turn and the context (concejo and today's date in Europe/Madrid).
 create function public.claim_avelino_message(
     p_consultation_id uuid, p_text text, p_photos text[], p_prompt_version text, p_counts boolean default true)
@@ -133,7 +133,7 @@ declare
     consultation private.avelino_consultations;
     created boolean := false;
     used integer;
-    messages integer;
+    messages_used integer;
     photos_used integer;
     photo text;
     next_seq integer;
@@ -181,8 +181,8 @@ begin
         raise exception using errcode = '22023', message = 'avelino_prompt_changed';
     end if;
 
-    messages := private.avelino_messages_used(consultation.id);
-    if counts and messages >= private.avelino_consultation_limit() then
+    messages_used := private.avelino_messages_used(consultation.id);
+    if counts and messages_used >= private.avelino_consultation_limit() then
         raise exception using errcode = '22023', message = 'avelino_consultation_full';
     end if;
 
@@ -216,7 +216,7 @@ begin
         end if;
         insert into private.avelino_claims(client_id, consultation_id) values (actor, consultation.id);
         used := used + 1;
-        messages := messages + 1;
+        messages_used := messages_used + 1;
     end if;
 
     select coalesce(max(t.seq), 0) + 1 into next_seq from private.avelino_turns t where t.consultation_id = consultation.id;
@@ -225,12 +225,12 @@ begin
         'text', private.assistant_scrub(clean, private.avelino_private_terms(actor)), 'photos', to_jsonb(photos),
         'used', used, 'limit', private.avelino_daily_limit(),
         'remaining', greatest(private.avelino_daily_limit() - used, 0),
-        'consultation_remaining', greatest(private.avelino_consultation_limit() - messages, 0),
+        'messages_remaining', greatest(private.avelino_consultation_limit() - messages_used, 0),
         'photos_remaining', private.avelino_photo_limit() - photos_used - cardinality(photos),
         'prompt_version', consultation.prompt_version,
         'state', (select t.state from private.avelino_turns t where t.consultation_id = consultation.id
                    order by t.seq desc limit 1),
-        'messages', coalesce((select jsonb_agg(m.message order by t.seq, m.ord)
+        'history', coalesce((select jsonb_agg(m.message order by t.seq, m.ord)
                                 from private.avelino_turns t,
                                      jsonb_array_elements(t.api_messages) with ordinality m(message, ord)
                                where t.consultation_id = consultation.id), '[]'::jsonb),
@@ -307,16 +307,19 @@ begin
 end;
 $$;
 
--- Storage: the owner uploads into {uid}/{consultation_id}/{uuid}.jpg|png of a Consulta that is new or still open and
--- his, 3 objects per Consulta at most.
+-- Storage: the owner uploads into {uid}/{consultation_id}/{uuid}.jpg|png of his open Consulta or, when he has none
+-- open, of the one the app is about to open; 3 objects per Consulta at most.
 create function public.can_write_avelino_photo(p_path text)
 returns boolean language sql stable security definer set search_path = '' as $$
     select auth.uid() is not null
        and p_path ~ ('^' || auth.uid()::text
            || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
            || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$')
-       and not exists (select 1 from private.avelino_consultations c
-            where c.id = split_part(p_path, '/', 2)::uuid and (c.client_id <> auth.uid() or c.closed_at is not null))
+       and (exists (select 1 from private.avelino_consultations c
+                     where c.id::text = split_part(p_path, '/', 2) and c.client_id = auth.uid() and c.closed_at is null)
+            or not exists (select 1 from private.avelino_consultations c
+                     where c.id::text = split_part(p_path, '/', 2)
+                        or (c.client_id = auth.uid() and c.closed_at is null)))
        and (select count(*) from storage.objects o where o.bucket_id = 'avelino-photos'
             and o.name like split_part(p_path, '/', 1) || '/' || split_part(p_path, '/', 2) || '/%')
            < private.avelino_photo_limit();

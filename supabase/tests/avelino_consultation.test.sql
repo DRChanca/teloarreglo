@@ -3,7 +3,7 @@
 -- data before the Edge Function sees it; only service_role saves a turn. Fixtures use the ...1050NN range.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(68);
+select plan(69);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33950', 'Prueba Avelino', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -31,11 +31,11 @@ select is((select r->>'text' from c1), 'Gotea el grifo de la cocina', 'the text 
 
 select is((select (r->>'created')::boolean and (r->>'counted')::boolean from c1), true, 'the claim says it opened the Consulta and counted');
 select is((select r->>'remaining' from c1), '19', 'one of the 20 messages of the day is used');
-select is((select r->>'consultation_remaining' from c1), '19', 'one of the 20 messages of the Consulta is used');
+select is((select r->>'messages_remaining' from c1), '19', 'one of the 20 messages of the Consulta is used');
 select is((select r->'context' from c1),
  jsonb_build_object('ine_code', '33950', 'concejo', 'Prueba Avelino', 'today', (now() at time zone 'Europe/Madrid')::date),
  'the context carries the concejo and today''s date in Madrid');
-select is((select r->'messages' from c1), '[]'::jsonb, 'a new Consulta has no history');
+select is((select r->'history' from c1), '[]'::jsonb, 'a new Consulta has no history');
 select ok((select r->'state' = 'null'::jsonb from c1), 'a new Consulta has no state');
 
 -- Private tables: no direct access for clients.
@@ -70,8 +70,8 @@ create temp table c2 on commit drop as
  select public.claim_avelino_message(null, 'Soy lucía, vivo en Calle Uría 12 y mi móvil es el 611 22 23 33', null, 'v1') as r;
 select is((select r->>'consultation_id' from c2), '20000000-0000-0000-0000-000000105001', 'without an id the open Consulta is used');
 select is((select (r->>'seq')::int from c2), 2, 'the second message is turn 2');
-select is((select jsonb_array_length(r->'messages') from c2), 2, 'the raw history comes back as Claude returned it');
-select is((select r->'messages'->1->'content'->0->>'thinking' from c2), 'secreto', 'thinking blocks are resent unchanged');
+select is((select jsonb_array_length(r->'history') from c2), 2, 'the raw history comes back as Claude returned it');
+select is((select r->'history'->1->'content'->0->>'thinking' from c2), 'secreto', 'thinking blocks are resent unchanged');
 select is((select r->'state' from c2), '{"phase":"aclarando","questions":1,"searches":0}'::jsonb,
  'the state saved with the last turn comes back');
 select is((select r->>'text' from c2), 'Soy [nombre], vivo en [dirección] y mi móvil es el [teléfono]',
@@ -128,8 +128,8 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000105001","role":"authenticated"}',true);
 select ok(public.can_write_avelino_photo('00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105001/30000000-0000-0000-0000-000000105001.jpg'),
  'the owner uploads into his folder of the open Consulta');
-select ok(public.can_write_avelino_photo('00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105099/30000000-0000-0000-0000-000000105001.png'),
- 'the owner uploads into the folder of a Consulta not opened yet');
+select ok(not public.can_write_avelino_photo('00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105098/30000000-0000-0000-0000-000000105001.jpg'),
+ 'while a Consulta is open, no uploads into folders of other Consultas');
 select ok(not public.can_write_avelino_photo('00000000-0000-0000-0000-000000105002/20000000-0000-0000-0000-000000105001/30000000-0000-0000-0000-000000105001.jpg'),
  'nobody uploads into another client''s folder');
 select ok(not public.can_write_avelino_photo('00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105001/foto.gif'),
@@ -211,6 +211,8 @@ select throws_ok($$select public.claim_avelino_message('20000000-0000-0000-0000-
  '22023', 'avelino_consultation_closed', 'a closed Consulta takes no more messages');
 select ok(not public.can_write_avelino_photo('00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105001/30000000-0000-0000-0000-000000105007.jpg'),
  'no uploads into a closed Consulta');
+select ok(public.can_write_avelino_photo('00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105099/30000000-0000-0000-0000-000000105001.png'),
+ 'with none open, the owner uploads into the folder of the Consulta the app is about to open');
 reset role;
 update private.avelino_claims set created_at = now() where created_at < now() - interval '12 hours';
 set local role authenticated;
