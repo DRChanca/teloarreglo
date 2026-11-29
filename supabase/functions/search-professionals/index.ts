@@ -81,11 +81,17 @@ Deno.serve(async (request) => {
     // and decides whether a «Destacado» goes first. Few profiles: a full sort is exact and cheap.
     const all = await db.rpc("search_all_candidates", { p_ine_code: concejo.ine_code, p_trade: trade });
     if (all.error) throw all.error;
+    const ranked = rankByDistance({ lat, lng }, all.data as ZoneCandidate[], limit);
+    // Estadísticas (#92): aggregated daily counter per listed profile and trade, never who searched. A failure
+    // here never fails the search.
+    const counted = await db.rpc("record_search_appearances",
+      { p_profile_ids: ranked.map((r) => r.profile_id), p_trade: trade });
+    if (counted.error) console.error("appearances_failed", counted.error.code ?? "", counted.error.message ?? "");
     return reply(200, {
       status: "ok",
       concejo: { ine_code: concejo.ine_code, name: concejo.name },
       method: "distance",
-      results: rankByDistance({ lat, lng }, all.data as ZoneCandidate[], limit).map((r) => ({
+      results: ranked.map((r) => ({
         profile_id: r.profile_id, distance_band_m: distanceBand(r.distance_m), featured: r.featured, in_zone: r.in_zone,
         response_band: r.response_band,
       })),
