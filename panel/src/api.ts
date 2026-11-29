@@ -119,6 +119,17 @@ export interface WarrantyClaimReview {
     attachment_kind: "photo" | "video" | null; attachment_path: string | null; attachment_type: string | null }[];
 }
 
+/** Cuadro de ingresos (#93): the platform's simulated figures from admin_revenue, all amounts in cents. */
+export interface RevenueFigures {
+  plans: Record<"free" | "pro" | "assistant", { price_cents: number; subscribers: number }>;
+  mrr_cents: number;
+  /** fondo de Protección: balance = charged − refunded − warranty − compensation; may be negative. */
+  protection: { charged_cents: number; refunded_cents: number; warranty_cents: number; compensation_cents: number;
+    balance_cents: number };
+  /** Appointments with a payment record by mode; volume = everything clients paid through the app (work + Protección). */
+  payments: { integrated_count: number; direct_count: number; app_volume_cents: number };
+}
+
 /** Stable failure categories the UI translates. */
 export type Failure =
   | "credentials" | "permission_denied" | "reason_required" | "review_already_recorded"
@@ -150,6 +161,8 @@ export interface AdminApi {
   warrantyClaims(status: IncidentStatus | "all"): Promise<WarrantyClaimReview[]>;
   /** amountCents between 0 and the claim's max_amount_cents; executed once and never edited. */
   resolveWarrantyClaim(claimId: string, amountCents: number, reason: string): Promise<{ status: IncidentStatus }>;
+  /** Administrators only: plans, Protección, fondo and payment types (#93). */
+  revenue(): Promise<RevenueFigures>;
 }
 
 const known: Failure[] = ["permission_denied", "reason_required", "review_already_recorded",
@@ -203,6 +216,7 @@ export function createSupabaseAdminApi(url: string, publishableKey: string, clie
     warrantyClaims: (status) => rpc<WarrantyClaimReview[]>("admin_warranty_claims", { p_status: status }),
     resolveWarrantyClaim: (id, amount, reason) =>
       rpc("admin_resolve_warranty_claim", { p_claim_id: id, p_amount_cents: amount, p_reason: reason }),
+    revenue: () => rpc<RevenueFigures>("admin_revenue"),
     async evidenceUrl(path) {
       let result;
       try { result = await supabase.storage.from("chat-attachments").createSignedUrl(path, 300); }

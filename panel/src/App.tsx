@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AdminError, type Account, type AdminApi, type Failure, type Submission, type WorkZoneChange } from "./api";
 import { IncidentReviews } from "./Incidents";
+import { RevenueDashboard } from "./Revenue";
 import { initialLanguage, languageNames, languages, translate, type Language, type MessageKey } from "./i18n";
 
 type View = "pending" | "all";
+type Section = "profiles" | "incidents" | "revenue";
+const sections: [Section, MessageKey][] =
+  [["profiles", "sectionProfiles"], ["incidents", "sectionIncidents"], ["revenue", "sectionRevenue"]];
 
 function failureKey(error: unknown): MessageKey {
   const failure: Failure = error instanceof AdminError ? error.failure : "service";
@@ -15,7 +19,7 @@ export function App({ api, language: start }: { api: AdminApi | null; language?:
   const t = (key: MessageKey, values?: Record<string, string | number>) => translate(language, key, values);
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [error, setError] = useState<MessageKey | null>(null);
-  const [section, setSection] = useState<"profiles" | "incidents">("profiles");
+  const [section, setSection] = useState<Section>("profiles");
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   useEffect(() => {
@@ -54,13 +58,14 @@ export function App({ api, language: start }: { api: AdminApi | null; language?:
               </div>
               {account.is_administrator ? (<>
                 <nav className="tabs sections">
-                  {(["profiles", "incidents"] as const).map((s) => (
+                  {sections.map(([s, label]) => (
                     <button key={s} className={s === section ? "tab active" : "tab"} aria-pressed={s === section}
-                      onClick={() => setSection(s)}>{t(s === "profiles" ? "sectionProfiles" : "sectionIncidents")}</button>
+                      onClick={() => setSection(s)}>{t(label)}</button>
                   ))}
                 </nav>
                 {section === "profiles" ? <Reviews api={api} t={t} language={language} />
-                  : <IncidentReviews api={api} t={t} language={language} />}
+                  : section === "incidents" ? <IncidentReviews api={api} t={t} language={language} />
+                  : <RevenueDashboard api={api} t={t} language={language} />}
               </>) : <p role="alert" className="error">{t("notAdministrator")}</p>}
             </>
           )}
