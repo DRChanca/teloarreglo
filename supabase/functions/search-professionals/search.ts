@@ -5,8 +5,6 @@
 import { cellToBoundary, cellToLatLng, gridDisk, gridRingUnsafe, latLngToCell } from "h3-js";
 import { compareByDistance as compare, distanceM, type ZoneCandidate } from "../_shared/catalogue.ts";
 
-export { distanceBand, distanceM, DISTANCE_STEP_M, type ZoneCandidate } from "../_shared/catalogue.ts";
-
 export const RESOLUTION = 6;
 export const CELL_BUDGET = 1000;
 

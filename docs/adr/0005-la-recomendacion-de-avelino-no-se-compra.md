@@ -21,14 +21,14 @@ valoran otros clientes y cuántos trabajos de ese tipo ha cerrado con la app.
   pide. Entre ellos, estar más cerca no suma puntos; solo decide un empate.
 - **La puntuación se calcula en el servidor** con una función pura; Claude recibe los recomendados ya ordenados y
   solo puede citar sus datos.
-- **Solo cuentan como experiencia las citas solicitadas con Avelino.** Únicamente esas llevan tipo de problema, y lo
+- **Solo cuentan como experiencia en el problema las citas solicitadas con Avelino.** Únicamente esas llevan tipo de problema, y lo
   pone Avelino a partir de lo que el cliente describe, no el profesional: así nadie puede declararse experto en un
   tipo para subir en la Recomendación. Las citas manuales y las anteriores no tienen tipo y no se clasifican
-  después, porque hacerlo a mano o con Claude sobre textos viejos daría una experiencia que no se puede comprobar.
+  después, porque hacerlo a mano o con Claude sobre textos viejos daría una experiencia en el problema que no se puede comprobar.
   Además, solo cuentan las citas cerradas con el trabajo reconocido, las mismas que habilitan la reseña.
 
 Compromisos aceptados: sin corte de distancia, en oficios con pocos perfiles puede salir primero alguien lejano; al
-principio casi nadie tiene experiencia y el orden lo marca la valoración; en la demostración la experiencia va ligada
+principio casi nadie tiene experiencia en el problema y el orden lo marca la valoración; en la demostración la experiencia en el problema va ligada
 al plan (los planes de pago tienen más citas) y el tope de 3 citas lo limita.
 
 ## Considered Options
@@ -40,6 +40,6 @@ al plan (los planes de pago tienen más citas) y el tope de 3 citas lo limita.
   profesional, no de cómo trabaja.
 - Media simple de la valoración: descartada; un perfil con una sola reseña de 5★ adelantaría a otro con decenas de
   reseñas de 4,8★.
-- Contar como experiencia todas las citas cerradas del oficio, o dejar que el profesional elija el tipo: descartado;
-  la primera no distingue un cuadro eléctrico de una lámpara, y la segunda permitiría inflar la experiencia.
+- Contar como experiencia en el problema todas las citas cerradas del oficio, o dejar que el profesional elija el tipo: descartado;
+  la primera no distingue un cuadro eléctrico de una lámpara, y la segunda permitiría inflar la experiencia en el problema.
 - Que Claude elija u ordene a los recomendados: descartado; el orden no se podría explicar ni probar.

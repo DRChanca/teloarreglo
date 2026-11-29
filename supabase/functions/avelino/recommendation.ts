@@ -3,7 +3,7 @@
 // built on a service-role client, and tests use an in-memory store.
 import { compareByDistance, distanceBand, distanceM, TRADES, type ZoneCandidate } from "../_shared/catalogue.ts";
 import { isProblemType, type ProblemType, tradeOf } from "./problem_types.ts";
-import { recommend } from "./recommend.ts";
+import { MAX_RECOMMENDED, recommend } from "./recommend.ts";
 
 /** Candidates: the closest profiles of the trade, by pure distance, after the minimum rating. */
 export const CANDIDATE_POOL = 10;
@@ -49,7 +49,7 @@ export interface Recommended {
 export interface Recommendation {
   problem_type: ProblemType | null;
   recommended: Recommended[];
-  /** True when fewer than 3 met the minimum rating and dropping it brought in more profiles. */
+  /** True when fewer than 3 met the minimum rating and profiles below it were added (fewer are shown otherwise). */
   relaxed_min_rating: boolean;
 }
 
@@ -76,17 +76,17 @@ export async function recommendProfessionals(store: RecommendationStore, req: Re
     .map((f) => [f.profile_id, f]));
   const known = located.flatMap((c) => {
     const f = facts.get(c.profile_id);
-    return f ? [{ ...c, rating: f.rating === null ? null : Number(f.rating), review_count: f.review_count, experience: f.experience }] : [];
+    return f ? [{ ...c, rating: f.rating, review_count: f.review_count, experience: f.experience }] : [];
   });
-  const pool = (min: number | null) =>
-    known.filter((c) => min === null || (c.rating !== null && c.rating >= min)).slice(0, CANDIDATE_POOL);
-
-  let candidates = pool(req.minRating);
+  const min = req.minRating;
+  const meets = (c: { rating: number | null }) => min === null || (c.rating !== null && c.rating >= min);
+  let candidates = known.filter(meets).slice(0, CANDIDATE_POOL);
   let relaxed = false;
-  if (req.minRating !== null && candidates.length < 3) {
-    const all = pool(null);
-    relaxed = all.length > candidates.length;
-    candidates = all;
+  if (candidates.length < MAX_RECOMMENDED) {
+    // Relaxed: those that met the minimum stay; the closest of the rest fill the pool.
+    const rest = known.filter((c) => !meets(c)).slice(0, CANDIDATE_POOL - candidates.length);
+    relaxed = rest.length > 0;
+    candidates = [...candidates, ...rest];
   }
 
   const ranked = recommend(candidates);

@@ -142,3 +142,14 @@ Deno.test("an unknown trade, a type of another trade or an unsupported minimum i
     assertEquals(calls.candidates, []);
   }
 });
+
+Deno.test("relaxing keeps the profiles that met the minimum even when 10 closer ones fall below it", async () => {
+  const profiles: Profile[] = Array.from({ length: 10 }, (_, i) => ({ id: `low-${i}`, km: i + 1, rating: 3.0 }));
+  profiles.push({ id: "good-far", km: 40, rating: 4.1 });
+  const { store } = fakeStore(profiles);
+
+  const result = await recommendProfessionals(store, request({ minRating: 4 }));
+
+  assertEquals(result.relaxed_min_rating, true);
+  assertEquals(result.recommended.map((r) => r.profile_id), ["good-far", "low-0", "low-1"]);
+});
