@@ -617,4 +617,26 @@
     <string name="arrival_continue">Continuar</string>
     <string name="arrival_denied">Sin permiso de ubicación no se comparte nada. La cita sigue igual.</string>
     <string name="arrival_no_background">Sin la ubicación «Permitir todo el tiempo», solo se comparte si abres esta cita durante la ventana de llegada.</string>
+    <!-- Protección y reclamación de garantía (#91) -->
+    <string name="protection_breakdown">Trabajo %1$s + Protección %2$s = %3$s</string>
+    <string name="protection_professional_note">El cliente paga aparte la Protección; tú recibes el importe del trabajo íntegro.</string>
+    <string name="protection_covers_title">Qué cubre la Protección</string>
+    <string name="protection_covers">Pagando por la app tienes reclamación de garantía durante 30 días tras el cierre de la cita y, si el profesional no se presenta, se te devuelve la Protección y recibes 10 € de compensación. Los daños materiales los cubre una aseguradora socia. Es el 5 % del trabajo (mínimo 1,50 €, máximo 50 €).</string>
+    <string name="protection_direct_none">El pago directo no lleva Protección: sin garantía tras el cierre ni compensación por ausencia.</string>
+    <string name="warranty_open">Reclamar garantía</string>
+    <string name="warranty_until">Puedes reclamar la garantía hasta el %1$s.</string>
+    <string name="warranty_expired">El plazo de 30 días para reclamar la garantía ha terminado.</string>
+    <string name="warranty_open_title">Reclamación de garantía</string>
+    <string name="warranty_explain">La revisa la administración y, si procede, el fondo de Protección te devuelve una parte o todo lo pagado por el trabajo. No cambia la reseña ni descuenta nada al profesional.</string>
+    <string name="warranty_description">Describe el defecto del trabajo</string>
+    <string name="warranty_send">Enviar reclamación</string>
+    <string name="warranty_status_open">Reclamación de garantía abierta · pendiente de revisión.</string>
+    <string name="warranty_status_open_pro">El cliente ha abierto una reclamación de garantía: la revisa la administración y nunca descuenta de tu importe.</string>
+    <string name="warranty_status_resolved">Reclamación de garantía resuelta: el fondo de Protección te paga %1$s. Motivo: %2$s</string>
+    <string name="warranty_status_resolved_pro">Reclamación de garantía resuelta con %1$s del fondo de Protección, sin descontarte nada. Motivo: %2$s</string>
+    <string name="warranty_error_invalid">Describe el defecto y acepta quién lo verá.</string>
+    <string name="warranty_error_not_integrated">Solo las citas con pago integrado tienen garantía.</string>
+    <string name="warranty_error_expired">Han pasado más de 30 días desde el cierre: ya no se puede reclamar.</string>
+    <string name="warranty_error_already_open">Ya hay una reclamación de garantía abierta en esta cita.</string>
+    <string name="notices_topic_warranty">Reclamación de garantía resuelta</string>
 </resources>

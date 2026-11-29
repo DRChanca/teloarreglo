@@ -113,7 +113,7 @@ $$;
 
 create function private.warranty_claim_json(p_claim_id uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-    select to_jsonb(c) || jsonb_build_object('evidence', coalesce((select jsonb_agg(to_jsonb(e) order by e.message_created_at)
+    select to_jsonb(c) || jsonb_build_object('warranty_claim_evidence', coalesce((select jsonb_agg(to_jsonb(e) order by e.message_created_at)
         from public.warranty_claim_evidence e where e.claim_id = c.id), '[]'::jsonb))
     from public.warranty_claims c where c.id = p_claim_id
 $$;
@@ -128,6 +128,7 @@ returns integer language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function private.warranty_limit(uuid) from public, anon, authenticated;
 
+-- Returns the claim row plus 'warranty_claim_evidence' (same shape as the table embed).
 -- p_message_ids: messages of the appointment's conversation shown to administration as evidence (may be empty).
 -- Reuse p_request_id after an uncertain answer: the first result is returned, never a second claim.
 create function public.open_warranty_claim(p_appointment_id uuid, p_request_id uuid, p_description text,
@@ -191,7 +192,8 @@ grant execute on function public.open_warranty_claim(uuid, uuid, text, uuid[], b
 -- The review of one claim: the claim, its evidence, the accepted conditions and the money; never the place or chat.
 create function private.warranty_review(p_claim_id uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-    select private.warranty_claim_json(c.id) - 'client_id' - 'professional_id' - 'resolved_by' || jsonb_build_object(
+    select private.warranty_claim_json(c.id) - 'client_id' - 'professional_id' - 'resolved_by' - 'warranty_claim_evidence'
+        || jsonb_build_object(
         'resolved_by_email', (select u.email from auth.users u where u.id = c.resolved_by),
         'appointment', jsonb_build_object('id', a.id, 'stage', a.stage, 'problem', a.problem,
             'profile_name', (select ap.name from public.approved_profiles ap where ap.profile_id = a.profile_id),

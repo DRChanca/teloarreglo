@@ -616,4 +616,26 @@
     <string name="arrival_continue">Weiter</string>
     <string name="arrival_denied">Ohne Standortberechtigung wird nichts geteilt. Der Termin bleibt unverändert.</string>
     <string name="arrival_no_background">Ohne Standort „Immer zulassen“ wird nur geteilt, wenn du diesen Termin während des Ankunftsfensters öffnest.</string>
+    <!-- Protección y reclamación de garantía (#91) -->
+    <string name="protection_breakdown">Arbeit %1$s + Schutz %2$s = %3$s</string>
+    <string name="protection_professional_note">Der Kunde zahlt den Schutz separat; du erhältst den vollen Betrag für die Arbeit.</string>
+    <string name="protection_covers_title">Was der Schutz abdeckt</string>
+    <string name="protection_covers">Wenn du über die App zahlst, hast du 30 Tage nach Abschluss des Termins einen Garantieanspruch, und wenn der Profi nicht erscheint, wird dir der Schutz erstattet und du erhältst 10 € Entschädigung. Sachschäden deckt ein Partnerversicherer. Es sind 5 % der Arbeit (mindestens 1,50 €, höchstens 50 €).</string>
+    <string name="protection_direct_none">Direktzahlung enthält keinen Schutz: keine Garantie nach Abschluss und keine Entschädigung bei Nichterscheinen.</string>
+    <string name="warranty_open">Garantie beanspruchen</string>
+    <string name="warranty_until">Du kannst die Garantie bis %1$s beanspruchen.</string>
+    <string name="warranty_expired">Die 30-Tage-Frist für die Garantie ist abgelaufen.</string>
+    <string name="warranty_open_title">Garantieanspruch</string>
+    <string name="warranty_explain">Die Verwaltung prüft ihn und der Schutzfonds erstattet gegebenenfalls einen Teil oder alles, was du für die Arbeit bezahlt hast. Die Bewertung ändert sich nicht und dem Profi wird nichts abgezogen.</string>
+    <string name="warranty_description">Beschreibe den Mangel der Arbeit</string>
+    <string name="warranty_send">Anspruch senden</string>
+    <string name="warranty_status_open">Garantieanspruch offen · wartet auf Prüfung.</string>
+    <string name="warranty_status_open_pro">Der Kunde hat einen Garantieanspruch eröffnet: Die Verwaltung prüft ihn, und er wird nie von deinem Betrag abgezogen.</string>
+    <string name="warranty_status_resolved">Garantieanspruch entschieden: Der Schutzfonds zahlt dir %1$s. Grund: %2$s</string>
+    <string name="warranty_status_resolved_pro">Garantieanspruch mit %1$s aus dem Schutzfonds entschieden, dir wird nichts abgezogen. Grund: %2$s</string>
+    <string name="warranty_error_invalid">Beschreibe den Mangel und bestätige, wer es sehen wird.</string>
+    <string name="warranty_error_not_integrated">Nur über die App bezahlte Termine haben eine Garantie.</string>
+    <string name="warranty_error_expired">Seit dem Abschluss sind mehr als 30 Tage vergangen: Ein Anspruch ist nicht mehr möglich.</string>
+    <string name="warranty_error_already_open">Für diesen Termin ist bereits ein Garantieanspruch offen.</string>
+    <string name="notices_topic_warranty">Garantieanspruch entschieden</string>
 </resources>

@@ -69,6 +69,8 @@ data class AppointmentProposal(
     @SerialName("travel_included") val travelIncluded: Boolean,
     val status: ProposalStatus,
     @SerialName("created_at") @Serializable(ServerInstant::class) val createdAt: Instant,
+    /** Protección the client would pay on top with integrated payment, computed by the server (#91). */
+    @SerialName("protection_cents") val protectionCents: Int = 0,
 ) {
     /** Free visits are confirmed by acceptance alone; any cost goes through payment (#22). */
     val isFree get() = amountCents == 0 && (visitFeeCents ?: 0) == 0
@@ -95,7 +97,12 @@ data class AppointmentPayment(
     @SerialName("refunded_cents") val refundedCents: Int,
     @SerialName("delivered_cents") val deliveredCents: Int,
     val simulated: Boolean = true,
-)
+    /** Protección (#91), apart from the work: never part of what is delivered to the professional. */
+    @SerialName("protection_paid_cents") val protectionPaidCents: Int = 0,
+    @SerialName("protection_refunded_cents") val protectionRefundedCents: Int = 0,
+) {
+    val protectionHeldCents get() = protectionPaidCents - protectionRefundedCents
+}
 
 /**
  * Where the job is, as the server lets this account see it (`appointment_places`, #38). The client always
@@ -170,6 +177,8 @@ data class Appointment(
     @SerialName("appointment_changes") private val rawChanges: List<AppointmentChange> = emptyList(),
     /** Incidents of this appointment with their evidence (#26), oldest first. */
     @SerialName("incidents") private val rawIncidents: List<Incident> = emptyList(),
+    /** Warranty claims of this appointment (#91), as the server keeps them. */
+    @SerialName("warranty_claims") private val rawWarrantyClaims: List<WarrantyClaim> = emptyList(),
     /** Filled by [Appointments.list] from `appointment_places`; null until the server has answered. */
     @Transient val place: AppointmentPlace? = null,
 ) {
@@ -182,6 +191,9 @@ data class Appointment(
     fun callPhone(professional: Boolean): String? = place?.contactPhone?.takeIf {
         professional && it.isNotBlank() && stage in CALLABLE_STAGES && location is AppointmentLocation.Exact
     }
+
+    /** Warranty claims, oldest first. */
+    val warrantyClaims get() = rawWarrantyClaims.sortedBy { it.createdAt }
 
     /** Whole history, oldest version first. Rejected and superseded versions are kept. */
     val proposals get() = rawProposals.sortedBy { it.version }
@@ -527,7 +539,7 @@ private const val READABLE_COLUMNS = "id,conversation_id,profile_id,client_id,pr
 class SupabaseAppointments(private val client: SupabaseClient) : Appointments {
     override suspend fun list(conversationId: String): List<Appointment> = mapped {
         val rows = client.postgrest["appointments"].select(Columns.raw("$READABLE_COLUMNS,appointment_proposals(*),appointment_payments(*),appointment_changes(*)," +
-            "incidents(*,incident_evidence(*))")) {
+            "incidents(*,incident_evidence(*)),warranty_claims(*,warranty_claim_evidence(*))")) {
             filter { eq("conversation_id", conversationId) }
             order("created_at", Order.DESCENDING)
         }.decodeList<Appointment>()

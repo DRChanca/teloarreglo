@@ -103,7 +103,8 @@ select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-00
 select throws_ok($$select pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910204', 'X',
  array['99999999-0000-0000-0000-000000910299'::uuid])$$,
  '42501', 'permission_denied', 'only messages of the appointment''s conversation are evidence');
-select is((select c->>'status' || '/' || jsonb_array_length(c->'evidence') || '/' || (c->'evidence'->0->>'message_body')
+select is((select c->>'status' || '/' || jsonb_array_length(c->'warranty_claim_evidence') || '/'
+ || (c->'warranty_claim_evidence'->0->>'message_body')
  from pg_temp.claim((select warranty from ids), '80000000-0000-0000-0000-000000910205', 'Vuelve a gotear',
  array[(select id from public.chat_messages where body = 'Foto de la gotera')]) c), 'open/1/Foto de la gotera',
  'the client opens a claim with a description and chat messages as evidence');

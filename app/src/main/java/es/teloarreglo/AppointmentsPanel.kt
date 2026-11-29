@@ -115,7 +115,7 @@ fun AppointmentsPanel(
             ElevatedCard(onClick = { sheet = "list" }, modifier = Modifier.fillMaxWidth().testTag("appointment_card")) {
                 Column(Modifier.padding(12.dp)) {
                     Text(noticeText(latest, accountId), style = MaterialTheme.typography.bodyMedium)
-                    ReservationLine(latest)
+                    ReservationLine(latest, latest.professionalId == accountId)
                     Text(stringResource(R.string.appointment_view_all, current.size), color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge)
                 }
@@ -192,7 +192,7 @@ private fun noticeText(appointment: Appointment, accountId: String): String {
 
 /** States plainly whether the interval is reserved: only a confirmed appointment occupies the agenda. */
 @Composable
-private fun ReservationLine(appointment: Appointment) {
+private fun ReservationLine(appointment: Appointment, professional: Boolean) {
     val confirmed = appointment.confirmedProposal
     val reserved = appointment.stage == AppointmentStage.CONFIRMED || appointment.stage == AppointmentStage.STARTED ||
         appointment.stage == AppointmentStage.DONE
@@ -206,18 +206,19 @@ private fun ReservationLine(appointment: Appointment) {
             style = MaterialTheme.typography.labelSmall)
         else -> Text(stringResource(R.string.appointment_unreserved), style = MaterialTheme.typography.labelSmall)
     }
-    appointment.payment?.let { PaymentLine(it, appointment.id) }
+    appointment.payment?.let { PaymentLine(it, appointment.id, professional) }
 }
 
 /** The simulated balance (integrated) or the bare agreement (direct): the app never certifies external money. */
 @Composable
-private fun PaymentLine(payment: AppointmentPayment, appointmentId: String) {
+private fun PaymentLine(payment: AppointmentPayment, appointmentId: String, professional: Boolean) {
     val text = when (payment.mode) {
         PaymentMode.INTEGRATED -> stringResource(R.string.payment_integrated_summary, euros(payment.paidCents),
             euros(payment.pendingCents), euros(payment.refundedCents), euros(payment.deliveredCents))
         PaymentMode.DIRECT -> stringResource(R.string.payment_direct_summary, euros(payment.agreedCents))
     }
     Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("payment_summary_$appointmentId"))
+    ProtectionLine(payment.breakdown(professional), "payment_protection_$appointmentId")
 }
 
 @Composable
@@ -299,9 +300,11 @@ private fun AppointmentDetails(
             Text(appointment.problem, style = MaterialTheme.typography.titleMedium)
             NoticeBanner(appointment, accountId)
             zoneNotice?.invoke(appointment)
-            ReservationLine(appointment)
+            ReservationLine(appointment, professional)
             arrivalWindow?.invoke(appointment)
             val pending = appointment.currentProposal
+            if (professional && pending != null && !pending.isFree)
+                ProtectionLine(pending.integratedBreakdown(professional = true), "proposal_protection_${pending.id}")
             if (professional && appointment.stage == AppointmentStage.PENDING) Button(onClick = onPropose, modifier = Modifier.testTag("appointment_propose")) {
                 Text(stringResource(if (appointment.proposals.isEmpty()) R.string.appointment_propose else R.string.appointment_propose_new))
             }
@@ -315,7 +318,7 @@ private fun AppointmentDetails(
                     Button(onClick = { payChoice = PaymentMode.INTEGRATED }, enabled = !busy && locked != PaymentMode.DIRECT,
                         modifier = Modifier.testTag("payment_integrated")) {
                         Text(stringResource(if (locked == PaymentMode.INTEGRATED) R.string.payment_retry
-                            else R.string.payment_integrated, euros(pending.payableCents)))
+                            else R.string.payment_integrated, euros(pending.payableCents + pending.protectionCents)))
                     }
                     OutlinedButton(onClick = { payChoice = PaymentMode.DIRECT }, enabled = !busy && locked != PaymentMode.INTEGRATED,
                         modifier = Modifier.testTag("payment_direct")) {
@@ -335,6 +338,7 @@ private fun AppointmentDetails(
             ArrivalSharingSection(appointment, accountId, clientName)
             CompletionSection(appointment, accountId, appointments, scope, onChanged)
             IncidentSection(appointment, accountId, incidentTools, scope, onChanged, onChooseMessages)
+            WarrantySection(appointment, accountId, incidentTools?.warrantyClaims, scope, onChanged)
             ReviewSection(appointment, accountId, reviewState, reviews, scope, onChanged)
             Text(stringResource(R.string.appointment_requested_window,
                 format.format(appointment.requestedStart), format.format(appointment.requestedEnd)),
@@ -379,6 +383,10 @@ private fun AppointmentDetails(
                     Text(stringResource(R.string.appointment_proposal_when, format.format(payable.startAt), payable.durationMinutes))
                     Text(stringResource(R.string.appointment_amount, euros(payable.payableCents)),
                         style = MaterialTheme.typography.titleSmall)
+                    if (mode == PaymentMode.INTEGRATED) {
+                        ProtectionLine(payable.integratedBreakdown(professional = false), "payment_protection_breakdown")
+                        ProtectionCovers()
+                    } else Text(stringResource(R.string.protection_direct_none), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(if (mode == PaymentMode.INTEGRATED) R.string.payment_integrated_explain
                         else R.string.payment_direct_explain, payable.version))
                 }
