@@ -43,6 +43,8 @@ class ChatEvidenceLink(val incidents: Incidents, val scope: CoroutineScope) {
     var targets by mutableStateOf(emptyList<EvidenceTarget>())
     /** Incident whose card asked to choose messages; the chat consumes it and enters selection mode. */
     var requested by mutableStateOf<String?>(null)
+    /** Messages of the chat behind, so a warranty claim (#91) can offer its photos as evidence. */
+    var messages by mutableStateOf(emptyList<es.teloarreglo.chat.ChatMessage>())
 }
 
 val LocalChatEvidence = compositionLocalOf<ChatEvidenceLink?> { null }

@@ -258,6 +258,7 @@ fun ChatScreen(
         val index = messages.indexOfFirst { it.id == currentMatch }
         if (index >= 0) list.animateScrollToItem(index)
     }
+    LaunchedEffect(evidence, messages) { evidence?.messages = messages }
     CompositionLocalProvider(LocalChatEvidence provides evidence) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal = TeloTheme.spacing.screen)) {

@@ -1,5 +1,6 @@
 package es.teloarreglo.appointments
 
+import es.teloarreglo.chat.ChatMessage
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.postgrest
@@ -85,6 +86,13 @@ fun Appointment.warrantyEligibility(accountId: String, now: Instant): WarrantyEl
     val until = closedAt + WARRANTY_PERIOD
     return if (now.isAfter(until)) WarrantyEligibility.Expired else WarrantyEligibility.Available(until)
 }
+
+/**
+ * Chat messages the client may attach to a claim as evidence: the photos of the conversation, newest first. The server
+ * checks they belong to the appointment's conversation and copies them for administration.
+ */
+fun warrantyEvidenceChoices(messages: List<ChatMessage>): List<ChatMessage> =
+    messages.filter { it.attachmentKind == "photo" }.sortedByDescending { it.createdAt }
 
 enum class WarrantyFailure { ACCESS, INVALID, NOT_INTEGRATED, EXPIRED, STALE, ALREADY_OPEN, RETRY_CONFLICT }
 class WarrantyException(val failure: WarrantyFailure, cause: Exception) : Exception(failure.name, cause)

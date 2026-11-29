@@ -628,6 +628,8 @@
     <string name="warranty_open_title">Garantieanspruch</string>
     <string name="warranty_explain">Die Verwaltung prüft ihn und der Schutzfonds erstattet gegebenenfalls einen Teil oder alles, was du für die Arbeit bezahlt hast. Die Bewertung ändert sich nicht und dem Profi wird nichts abgezogen.</string>
     <string name="warranty_description">Beschreibe den Mangel der Arbeit</string>
+    <string name="warranty_evidence_title">Chatfotos als Nachweis</string>
+    <string name="warranty_evidence_photo">Foto vom %1$s</string>
     <string name="warranty_send">Anspruch senden</string>
     <string name="warranty_status_open">Garantieanspruch offen · wartet auf Prüfung.</string>
     <string name="warranty_status_open_pro">Der Kunde hat einen Garantieanspruch eröffnet: Die Verwaltung prüft ihn, und er wird nie von deinem Betrag abgezogen.</string>

@@ -628,6 +628,8 @@
     <string name="warranty_open_title">Warranty claim</string>
     <string name="warranty_explain">Administration reviews it and, if appropriate, the Protection fund refunds part or all of what you paid for the work. It does not change the review or deduct anything from the professional.</string>
     <string name="warranty_description">Describe the defect in the work</string>
+    <string name="warranty_evidence_title">Chat photos as evidence</string>
+    <string name="warranty_evidence_photo">Photo from %1$s</string>
     <string name="warranty_send">Send claim</string>
     <string name="warranty_status_open">Warranty claim open · awaiting review.</string>
     <string name="warranty_status_open_pro">The client opened a warranty claim: administration reviews it and it never deducts from your amount.</string>

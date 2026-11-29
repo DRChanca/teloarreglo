@@ -96,6 +96,14 @@ class ProtectionTest {
         assertEquals(WarrantyClaimStatus.OPEN, claim.status)
     }
 
+    @Test fun theClientCanOfferTheChatPhotosAsEvidenceNewestFirst() {
+        fun message(id: String, at: String, kind: String? = null) = es.teloarreglo.chat.ChatMessage(id, "conv", "client",
+            "k$id", if (kind == null) "Texto" else "", at, attachmentKind = kind, attachmentPath = kind?.let { "conv/$id" })
+        val chat = listOf(message("m1", "2026-11-20T10:00:00Z", "photo"), message("m2", "2026-11-21T10:00:00Z"),
+            message("m3", "2026-11-22T10:00:00Z", "video"), message("m4", "2026-11-23T10:00:00Z", "photo"))
+        assertEquals(listOf("m4", "m1"), warrantyEvidenceChoices(chat).map { it.id })
+    }
+
     @Test fun claimRefusalsAreTold() = runTest {
         val cases = listOf(
             Triple(HttpStatusCode.Forbidden, error("42501", "permission_denied"), WarrantyFailure.ACCESS),

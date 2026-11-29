@@ -90,11 +90,11 @@ Entidad propia, distinta de la incidencia (la incidencia sigue siendo para antes
 - `WarrantyClaims.open(...)` (`SupabaseWarrantyClaims`), `WarrantyFailure` (`ACCESS`, `INVALID`,
   `NOT_INTEGRATED`, `EXPIRED`, `STALE`, `ALREADY_OPEN`, `RETRY_CONFLICT`) y
   `Appointment.warrantyEligibility(accountId, now)`. «Reclamar garantía» aparece en la cita cerrada con pago
-  integrado del cliente durante 30 días; la app envía la descripción (aún no permite elegir mensajes del chat
-  como pruebas: el RPC ya los admite).
+  integrado del cliente durante 30 días; la app envía la descripción y las fotos del chat que el cliente marque
+  como pruebas (`warrantyEvidenceChoices`: fotos de la conversación, la más reciente primero).
 - Aviso: `NoticeTopic.WARRANTY` para el evento `warranty_resolved`; la lista de avisos y la notificación muestran
   «Importe: … Motivo: …» (`WarrantyResolution`, texto `notices_warranty_resolution`).
-- Textos `protection_*`, `warranty_*`, `notices_topic_warranty` en ES/EN/FR/DE.
+- Textos `protection_*`, `warranty_*` (con `warranty_evidence_*`), `notices_topic_warranty` en ES/EN/FR/DE.
 
 ## Panel
 

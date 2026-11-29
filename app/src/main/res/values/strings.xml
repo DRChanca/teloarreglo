@@ -629,6 +629,8 @@
     <string name="warranty_open_title">Reclamación de garantía</string>
     <string name="warranty_explain">La revisa la administración y, si procede, el fondo de Protección te devuelve una parte o todo lo pagado por el trabajo. No cambia la reseña ni descuenta nada al profesional.</string>
     <string name="warranty_description">Describe el defecto del trabajo</string>
+    <string name="warranty_evidence_title">Fotos del chat como prueba</string>
+    <string name="warranty_evidence_photo">Foto del %1$s</string>
     <string name="warranty_send">Enviar reclamación</string>
     <string name="warranty_status_open">Reclamación de garantía abierta · pendiente de revisión.</string>
     <string name="warranty_status_open_pro">El cliente ha abierto una reclamación de garantía: la revisa la administración y nunca descuenta de tu importe.</string>

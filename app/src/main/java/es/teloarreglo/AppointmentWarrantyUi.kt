@@ -6,14 +6,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import es.teloarreglo.appointments.*
+import es.teloarreglo.chat.ChatMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 
 /**
@@ -75,7 +80,9 @@ internal fun WarrantySection(
         WarrantyEligibility.Expired -> Text(stringResource(R.string.warranty_expired), style = MaterialTheme.typography.bodySmall)
         else -> Unit
     }
-    if (opening) OpenWarrantyDialog(appointment, claims, scope, onDismiss = { opening = false },
+    val photos = warrantyEvidenceChoices(LocalChatEvidence.current?.messages.orEmpty()
+        .filter { it.conversationId == appointment.conversationId })
+    if (opening) OpenWarrantyDialog(appointment, claims, photos, scope, onDismiss = { opening = false },
         onDone = { opening = false; onChanged() })
 }
 
@@ -93,9 +100,11 @@ internal fun warrantyFailureText(failure: WarrantyFailure?) = stringResource(whe
 
 @Composable
 private fun OpenWarrantyDialog(
-    appointment: Appointment, claims: WarrantyClaims, scope: CoroutineScope, onDismiss: () -> Unit, onDone: () -> Unit,
+    appointment: Appointment, claims: WarrantyClaims, photos: List<ChatMessage>, scope: CoroutineScope,
+    onDismiss: () -> Unit, onDone: () -> Unit,
 ) {
     var description by rememberSaveable { mutableStateOf("") }
+    var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var accepted by rememberSaveable { mutableStateOf(false) }
     // While a result is uncertain the key is kept and the text locked: a retry returns the same claim.
     var key by rememberSaveable { mutableStateOf<String?>(null) }
@@ -109,7 +118,7 @@ private fun OpenWarrantyDialog(
             val sent = key ?: UUID.randomUUID().toString().also { key = it }
             busy = true; failed = false
             scope.launch {
-                try { claims.open(appointment.id, sent, description.trim(), emptyList()); onDone() }
+                try { claims.open(appointment.id, sent, description.trim(), chosen); onDone() }
                 catch (e: Exception) {
                     if (e is CancellationException) throw e
                     failure = (e as? WarrantyException)?.failure; failed = true
@@ -128,6 +137,21 @@ private fun OpenWarrantyDialog(
                 OutlinedTextField(description, { if (it.length <= 2000) description = it }, enabled = key == null,
                     label = { Text(stringResource(R.string.warranty_description)) }, minLines = 2,
                     modifier = Modifier.fillMaxWidth().testTag("warranty_description"))
+                if (photos.isNotEmpty()) {
+                    Text(stringResource(R.string.warranty_evidence_title), style = MaterialTheme.typography.labelLarge)
+                    photos.forEach { photo ->
+                        val checked = photo.id in chosen
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+                            .toggleable(checked, enabled = key == null, role = Role.Checkbox,
+                                onValueChange = { chosen = if (it) chosen + photo.id else chosen - photo.id })
+                            .testTag("warranty_evidence_${photo.id}")) {
+                            Checkbox(checked, onCheckedChange = null, enabled = key == null)
+                            Text(stringResource(R.string.warranty_evidence_photo, chatPhotoTime(photo.createdAt)) +
+                                photo.body.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
                 VisibilityNotice(accepted) { accepted = it }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (failed) Text(warrantyFailureText(failure), color = MaterialTheme.colorScheme.error,
@@ -136,3 +160,8 @@ private fun OpenWarrantyDialog(
         },
     )
 }
+
+/** Local date and time of a chat photo, for choosing it as evidence. */
+@Composable
+private fun chatPhotoTime(createdAt: String): String =
+    runCatching { dateTimeFormat().format(OffsetDateTime.parse(createdAt).toInstant()) }.getOrDefault(createdAt)

@@ -629,6 +629,8 @@
     <string name="warranty_open_title">Réclamation de garantie</string>
     <string name="warranty_explain">L\'administration l\'examine et, le cas échéant, le fonds de Protection vous rembourse une partie ou la totalité du travail payé. Cela ne change pas l\'avis et ne retire rien au professionnel.</string>
     <string name="warranty_description">Décrivez le défaut du travail</string>
+    <string name="warranty_evidence_title">Photos du chat comme preuve</string>
+    <string name="warranty_evidence_photo">Photo du %1$s</string>
     <string name="warranty_send">Envoyer la réclamation</string>
     <string name="warranty_status_open">Réclamation de garantie ouverte · en attente d\'examen.</string>
     <string name="warranty_status_open_pro">Le client a ouvert une réclamation de garantie : l\'administration l\'examine et elle ne retire jamais rien de votre montant.</string>
