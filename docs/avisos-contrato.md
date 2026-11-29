@@ -194,10 +194,12 @@ llamar (`private.run_call_notices`, cada minuto); no hace falta otra tarea de Cr
   (`visit_confirmations(*)`).
 - `public.answer_visit_confirmation(p_appointment_id, p_answer 'yes'|'late'|'reschedule') → jsonb` (`authenticated`,
   solo el cliente; se puede cambiar hasta el inicio). Errores: `42501 permission_denied`, `22023 invalid_choice`,
-  `PT409 visit_confirmation_unavailable` (sin pregunta abierta para el inicio actual, comenzada o cancelada).
+  `PT409 visit_confirmation_unavailable` (sin pregunta abierta para el inicio actual, comenzada, cancelada o el
+  profesional ya no tiene Pro Asistente).
 - Aviso para llamar: si la respuesta del inicio actual es `yes` y se dio al menos una hora antes, el profesional recibe
   `client_confirmed` («El cliente confirmó») **en lugar de** `call_client`. Sin respuesta, con `late`, `reschedule` o un
-  «Sí» tardío, sale el aviso para llamar de siempre. Gratis y Pro: sin cambios.
+  «Sí» tardío, sale el aviso para llamar de siempre. Gratis y Pro: sin cambios. El plan se comprueba también en ese
+  momento: si el profesional ha bajado de Pro Asistente, un «Sí» anterior ya no sustituye el aviso para llamar.
 - Android: `VisitConfirmationBlock` en la tarjeta de la cita (cliente: Sí / Llego tarde / Cambiar hora, que además
   abre el flujo de cambio de cita existente; profesional: la respuesta). Temas `VISIT_CONFIRMATION` y
   `CLIENT_CONFIRMED`. Textos `visit_*`, `notices_topic_visit_confirmation`, `notices_topic_client_confirmed`.

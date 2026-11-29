@@ -5,7 +5,7 @@
 -- Fixtures use the ...9204NN range; as in call_notices, time is simulated by moving each reservation relative to now().
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(31);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33931', 'Prueba Visita', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -171,12 +171,24 @@ select is((select answer from public.visit_confirmations where appointment_id = 
  'the new question waits for a new answer');
 select is(pg_temp.answer(6, 'reschedule')->>'answer', 'reschedule', '«Cambiar hora» is kept for the professional to see');
 
--- A professional who leaves Pro Asistente: no new confirmations.
-reset role;
-update private.subscription_simulations set plan = 'pro' where profile_id = '10000000-0000-0000-0000-000000920402';
+-- A professional who leaves Pro Asistente (story 29): the confirmation stops at once. A pending question can no longer
+-- be answered, a «Sí» already given no longer replaces the call notice, and no new question is asked.
 select pg_temp.starts_in(7, 100);
 select private.run_call_notices();
-select is(pg_temp.notices(7, 'visit_confirmation'), 0, 'without Pro Asistente when it is due, no confirmation');
+select pg_temp.answer(2, 'yes');
+reset role;
+update private.subscription_simulations set plan = 'pro' where profile_id = '10000000-0000-0000-0000-000000920402';
+select throws_ok(format($$select pg_temp.answer(%s, 'yes')$$, 7), 'PT409', 'visit_confirmation_unavailable',
+ 'after leaving Pro Asistente the pending question can no longer be answered');
+reset role;
+select pg_temp.elapse(2, 40);
+select private.run_call_notices();
+select is(pg_temp.notices(2, 'call_client'), 1, 'after leaving Pro Asistente an earlier «Sí» no longer stops the call notice');
+select is(pg_temp.notices(2, 'client_confirmed'), 0, 'after leaving Pro Asistente no «El cliente confirmó»');
+select pg_temp.starts_in(7, 110);
+select private.run_call_notices();
+select is((select (payload->>'starts_at')::timestamptz from private.notices where kind = 'visit_confirmation' and source_id = pg_temp.id(7)),
+ now() + interval '100 minutes', 'without Pro Asistente when it is due, no new confirmation');
 
 select * from finish();
 rollback;
