@@ -18,6 +18,67 @@ Número privado y obligatorio del cliente; solo lo ve el profesional de una cita
 confirmada, igual que la dirección exacta, para llamarle.
 _Evitar_: teléfono (a secas), móvil del cliente
 
+## Planes
+
+**Plan**:
+Nivel de suscripción de un perfil profesional: Gratis, Pro (5 €/mes) o Pro
+Asistente (15 €/mes); cada uno incluye todo lo del anterior.
+_Evitar_: suscripción (para el nivel), tier, premium
+
+**Asistente**:
+Ayuda del plan Pro Asistente que prepara borradores de respuestas y propuestas;
+nunca envía nada: siempre lo envía el profesional.
+_Evitar_: agente, bot, IA (como nombre)
+
+**Confirmación de visita**:
+Pregunta «¿Estarás en casa?» que el Asistente hace al cliente antes de una cita
+confirmada; si responde que sí, sustituye al aviso para llamar.
+_Evitar_: llamada del agente, recordatorio
+
+**Estadísticas**:
+Cifras de visibilidad del plan Pro: apariciones en búsquedas, conversaciones
+nuevas y citas del mes.
+_Evitar_: analíticas, métricas
+
+**Analíticas del negocio**:
+Cifras de rendimiento del plan Pro Asistente: ingresos, importe medio, paso de
+conversación a cita, tiempo de respuesta frente a su zona y lo que más le piden.
+_Evitar_: estadísticas, informes, dashboard
+
+**Cuadro de ingresos**:
+Página de administración con lo que ingresa Teloarreglo por planes y Protección,
+y un escenario simulado a escala.
+_Evitar_: dashboard, métricas de negocio
+
+## Dinero
+
+**Pago integrado**:
+Pago de una cita hecho dentro de la app; Teloarreglo lo retiene hasta que el
+trabajo se da por realizado.
+_Evitar_: pago por la app, pago online
+
+**Pago directo**:
+Pago de una cita acordado fuera de la app (efectivo, datáfono…); la app solo
+registra el acuerdo.
+_Evitar_: pago en mano, pago externo
+
+**Protección**:
+Cargo que acompaña a todo pago integrado y queda para Teloarreglo; a cambio, el
+cliente tiene garantía tras el cierre de la cita y compensación si el
+profesional no se presenta.
+_Evitar_: seguro, comisión, tasa de servicio
+
+**Fondo de Protección**:
+Lo cobrado en Protección menos lo pagado por garantías y compensaciones; nunca
+sale del importe del profesional.
+_Evitar_: bote, reserva
+
+**Reclamación de garantía**:
+Petición del cliente, dentro de los 30 días siguientes al cierre de una cita
+con pago integrado, de que el fondo de Protección le devuelva parte o todo lo
+pagado por un trabajo defectuoso.
+_Evitar_: incidencia (reservada a antes de liberar el pago), queja
+
 ## Citas
 
 **Ventana de llegada**:
@@ -75,8 +136,8 @@ de la cita. Aparece igualmente por distancia, con un aviso, y se puede contratar
 _Evitar_: fuera de cobertura, lejano
 
 **Destacado**:
-Perfil con suscripción simulada activa; solo va primero si su zona de trabajo
-incluye el concejo del punto de búsqueda.
+Perfil con un plan de pago activo (Pro o Pro Asistente); solo va primero si su
+zona de trabajo incluye el concejo del punto de búsqueda.
 _Evitar_: patrocinado, premium
 
 **Tramo de distancia**:
