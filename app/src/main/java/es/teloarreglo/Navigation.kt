@@ -70,6 +70,8 @@ data class Navigation(
     /** A profile shown in the search; opened from another tab, Back goes back to that tab. */
     fun showProfile(id: String) = Navigation(Tab.HOME, profile = id,
         returnTo = if (tab != Tab.HOME && profile == null) tab else returnTo)
+    /** «Ver perfil» on a card of Avelino (#109): the existing detail; Back returns to the Consulta. */
+    fun showProfileFromAvelino(id: String) = copy(profile = id)
     fun contact(profileId: String) = Navigation(Tab.CHATS, profile = profile, contactProfile = profileId, returnTo = returnTo)
     /** A conversation opened from a notice: Back returns to the notices, not to the inbox. */
     fun openFromNotice(conversation: Conversation) = Navigation(Tab.CHATS, conversation = conversation, returnTo = Tab.NOTICES)
@@ -92,7 +94,7 @@ data class Navigation(
         editingHome && session.connected -> MainScreen.HOME_EDITOR
         profileEditor -> MainScreen.PROFILE_EDITOR
         session.emailLinkPending -> MainScreen.EMAIL_LINK
-        tab == Tab.HOME && avelino && session.connected && session.hasHome -> MainScreen.AVELINO
+        tab == Tab.HOME && avelino && profile == null && session.connected && session.hasHome -> MainScreen.AVELINO
         tab == Tab.HOME -> MainScreen.CATALOGUE
         !session.connected -> MainScreen.ACCESS
         tab == Tab.NOTICES -> MainScreen.NOTICES
@@ -103,6 +105,9 @@ data class Navigation(
     /** Where Back goes; null leaves the app. A profile open in the catalogue closes itself first. */
     fun back(): Navigation? = when {
         editingHome -> doneEditingHome()
+        tab == Tab.HOME && avelino && profile != null -> copy(profile = null)
+        // «Ver conversación» after sending the requests (#109) comes back to the Consulta.
+        tab == Tab.CHATS && avelino && conversation != null -> Navigation(Tab.HOME, avelino = true)
         avelino -> copy(avelino = false)
         profileEditor -> copy(profileEditor = false)
         tab == Tab.CHATS && conversation != null && profile == null ->

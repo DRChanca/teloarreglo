@@ -531,7 +531,7 @@ internal fun localInstant(date: LocalDate?, time: String): Instant? = try {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DateField(date: LocalDate?, enabled: Boolean, onDate: (LocalDate) -> Unit) {
+internal fun DateField(date: LocalDate?, enabled: Boolean, range: ClosedRange<LocalDate>? = null, onDate: (LocalDate) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     OutlinedButton(onClick = { picking = true }, enabled = enabled, modifier = Modifier.testTag("appointment_date")) {
@@ -539,7 +539,15 @@ internal fun DateField(date: LocalDate?, enabled: Boolean, onDate: (LocalDate) -
             ?: stringResource(R.string.appointment_pick_date))
     }
     if (picking) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
+        val selectable = remember(range) {
+            if (range == null) DatePickerDefaults.AllDates else object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) =
+                    Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() in range
+                override fun isSelectableYear(year: Int) = year in range.start.year..range.endInclusive.year
+            }
+        }
+        val state = rememberDatePickerState(initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            selectableDates = selectable)
         DatePickerDialog(onDismissRequest = { picking = false },
             confirmButton = { TextButton(onClick = {
                 state.selectedDateMillis?.let { onDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }

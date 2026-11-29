@@ -280,13 +280,20 @@ class MainActivity : AppCompatActivity() {
                             AvelinoRoute(app.avelino!!, connectedUser!!,
                                 onBack = { nav = nav.back() ?: Navigation() },
                                 onOpenSearch = { trade -> app.searchSession?.trade?.value = trade; nav = nav.open(Tab.HOME) },
-                                onSetHome = { nav = nav.editHome() })
+                                onSetHome = { nav = nav.editHome() },
+                                links = AvelinoLinks(app.catalogue, home,
+                                    onOpenProfile = { nav = nav.showProfileFromAvelino(it) },
+                                    onOpenConversation = { nav = nav.openConversation(it) }),
+                                channels = app.chat?.let { chat -> app.appointments?.let { appointments -> app.chatAttachments?.let { attachments ->
+                                    { cached: (String) -> ByteArray? ->
+                                        es.teloarreglo.avelino.ChannelsOf(chat, appointments, attachments, app.avelino!!, cached) }
+                                } } })
                         }
                         MainScreen.CATALOGUE -> CatalogueScreen(app.catalogue,
                             initialProfileId = nav.profile, covers = app.covers, ownedProfileId = owner,
                             onContact = { nav = nav.showProfile(it).contact(it) },
                             // Opened from another tab (Cuenta): closing the profile returns there.
-                            onCloseProfile = nav.returnTo?.let { { nav = nav.back() ?: Navigation() } },
+                            onCloseProfile = if (nav.returnTo != null || nav.avelino) { { nav = nav.back() ?: Navigation() } } else null,
                             reviews = app.reviews, searchSession = app.searchSession,
                             showMap = app.searchPreferences.showMap,
                             proximitySource = proximitySource,

@@ -34,6 +34,8 @@ data class ConsultaTurn(
     val safety: String? = null,
     val trade: String? = null,
     val relaxedMinRating: Boolean = false,
+    /** Tipo de problema of the search, for the experience line of the cards; only with a live reply. */
+    val problemType: String? = null,
 )
 
 /** The client's message while Avelino answers, shown as their bubble. */
@@ -278,7 +280,7 @@ class ConsultaSession(
             photos = if (paths.isEmpty()) s.photos else emptyList(),
             remainingToday = reply.remaining, messagesRemaining = reply.messagesRemaining, photosRemaining = reply.photosRemaining,
             turns = s.turns + ConsultaTurn(reply.seq, clientText, paths, view.message, view.phase, view.recommended, view.request,
-                reply.simulated, view.safety, view.trade, view.relaxedMinRating))
+                reply.simulated, view.safety, view.trade, view.relaxedMinRating, view.problemType))
     }
 
     private suspend fun failed(error: Exception, restoreDraft: String?) {

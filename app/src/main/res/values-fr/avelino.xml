@@ -23,7 +23,6 @@
     <string name="avelino_photos_count">Photos : %1$d/3</string>
     <string name="avelino_no_messages">Plus de messages jusqu’à demain</string>
     <string name="avelino_preparing_photo">Préparation de la photo…</string>
-    <string name="avelino_recommended_title">Je vous propose :</string>
     <string name="avelino_open_search">Ouvrir la Recherche</string>
     <string name="avelino_limit_title">Vous avez utilisé les 20 messages d’aujourd’hui</string>
     <string name="avelino_limit_text">Vous pourrez écrire à nouveau à partir du %1$s. Choisir des professionnels, la date et envoyer la demande fonctionnent toujours. En attendant, vous pouvez chercher vous-même dans la Recherche.</string>
@@ -45,4 +44,62 @@
         <item quantity="many">Il vous reste %d messages aujourd’hui</item>
         <item quantity="other">Il vous reste %d messages aujourd’hui</item>
     </plurals>
+    <!-- #109: tarjetas de recomendados, fecha, revisión y envío de solicitudes. -->
+    <string name="avelino_cards_label">Professionnels recommandés</string>
+    <string name="avelino_pick_card">Choisir %1$s</string>
+    <string name="avelino_motive_label">Pourquoi je le recommande</string>
+    <plurals name="avelino_motive_experience">
+        <item quantity="one">A réalisé %1$d travail « %2$s » avec Teloarreglo</item>
+        <item quantity="many">A réalisé %1$d travaux « %2$s » avec Teloarreglo</item>
+        <item quantity="other">A réalisé %1$d travaux « %2$s » avec Teloarreglo</item>
+    </plurals>
+    <string name="avelino_motive_no_reviews">Pas encore d\'avis</string>
+    <string name="avelino_view_profile">Voir le profil</string>
+    <string name="avelino_profile_gone">Ce profil n\'est plus disponible</string>
+    <string name="avelino_profile_gone_hint">%1$s n\'apparaît plus sur Teloarreglo ; vous pouvez choisir parmi les autres.</string>
+    <string name="avelino_request_sent_badge">Demande envoyée</string>
+    <string name="avelino_choose_marked">Choisir les cochés (%1$d)</string>
+    <string name="avelino_choose_hint">Cochez au moins un professionnel pour continuer.</string>
+    <string name="avelino_reject">Aucun ne me convient</string>
+    <string name="avelino_choose_bubble">Je choisis %1$s</string>
+    <string name="avelino_names_and">%1$s et %2$s</string>
+    <string name="avelino_date_label">Date</string>
+    <string name="avelino_date_range">De demain au %1$s.</string>
+    <string name="avelino_slot_label">Créneau</string>
+    <string name="avelino_slot_morning">Matin (9h–14h)</string>
+    <string name="avelino_slot_afternoon">Après-midi (15h–20h)</string>
+    <string name="avelino_date_hint">Choisissez la date et le créneau pour continuer.</string>
+    <string name="avelino_review_action">Vérifier la demande</string>
+    <string name="avelino_review_title">Vérifier la demande</string>
+    <string name="avelino_review_to">À : %1$s</string>
+    <string name="avelino_review_problem">Problème (chaque professionnel le verra)</string>
+    <string name="avelino_review_problem_help">Avelino l\'a résumé avec vos mots. Vous pouvez le modifier. %1$d/2000</string>
+    <string name="avelino_review_problem_empty">Décrivez le problème pour pouvoir envoyer.</string>
+    <string name="avelino_review_where">Où</string>
+    <string name="avelino_review_home">Votre domicile · %1$s</string>
+    <string name="avelino_review_home_plain">Votre domicile</string>
+    <string name="avelino_review_photos">Photos qui seront envoyées</string>
+    <string name="avelino_review_photo_check">Envoyer la photo %1$d</string>
+    <string name="avelino_review_what_title">Ce qui est envoyé</string>
+    <string name="avelino_review_what_text">À %1$s, séparément : le problème, la date et le créneau, et les photos cochées, qui apparaîtront dans votre conversation. Tant que vous n\'avez pas confirmé le rendez-vous, ils ne voient qu\'une zone approximative de votre domicile ; l\'adresse exacte, seulement à la confirmation.</string>
+    <plurals name="avelino_review_send">
+        <item quantity="one">Envoyer la demande</item>
+        <item quantity="many">Envoyer %1$d demandes</item>
+        <item quantity="other">Envoyer %1$d demandes</item>
+    </plurals>
+    <string name="avelino_review_nothing_until">Rien n\'est envoyé tant que vous n\'appuyez pas sur le bouton.</string>
+    <string name="avelino_progress_sending_title">Envoi des demandes…</string>
+    <string name="avelino_progress_sent_title">Envoyée à %1$s</string>
+    <string name="avelino_progress_none_sent">Aucune demande n\'a encore été envoyée.</string>
+    <string name="avelino_progress_sending">Envoi…</string>
+    <plurals name="avelino_progress_sent">
+        <item quantity="one">Demande envoyée avec %1$d photo</item>
+        <item quantity="many">Demande envoyée avec %1$d photos</item>
+        <item quantity="other">Demande envoyée avec %1$d photos</item>
+    </plurals>
+    <string name="avelino_progress_failed">Envoi impossible. Le reste n\'est pas perdu.</string>
+    <string name="avelino_progress_offline">Pas de connexion : envoi impossible. Le reste n\'est pas perdu.</string>
+    <string name="avelino_progress_photos_failed">La demande a été envoyée, mais il manque des photos. Réessayez pour les envoyer.</string>
+    <string name="avelino_view_conversation">Voir la conversation</string>
+    <string name="avelino_progress_next">Nous vous préviendrons quand ils répondront. Chaque demande se poursuit dans sa conversation.</string>
 </resources>

@@ -95,6 +95,19 @@ class NavigationTest {
         assertEquals(MainScreen.CATALOGUE, avelino.back()!!.screen(client))
     }
 
+    @Test fun aProfileOrAConversationOpenedFromAvelinoReturnsToTheConsulta() {
+        val avelino = Navigation().talkToAvelino(client)
+        val profile = avelino.showProfileFromAvelino("profile-7")
+        assertEquals(MainScreen.CATALOGUE, profile.screen(client))
+        assertEquals("profile-7", profile.profile)
+        assertEquals(MainScreen.AVELINO, profile.back()!!.screen(client))
+        val chat = avelino.openConversation(conversation)
+        assertEquals(MainScreen.CONVERSATION, chat.screen(client))
+        assertEquals(MainScreen.AVELINO, chat.back()!!.screen(client))
+        // Another tab leaves the Consulta behind.
+        assertEquals(MainScreen.NOTICES, chat.open(Tab.NOTICES).screen(client))
+    }
+
     @Test fun withoutAHomeAvelinoDoesNotOpenAndTheHomeIsAskedFor() {
         val homeless = Session(connected = true, hasHome = false)
         val next = Navigation().talkToAvelino(homeless)

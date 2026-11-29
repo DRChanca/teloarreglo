@@ -44,6 +44,13 @@ import es.teloarreglo.avelino.ConsultaNotice
 import es.teloarreglo.avelino.ConsultaSession
 import es.teloarreglo.avelino.ConsultaState
 import es.teloarreglo.avelino.ConsultaTurn
+import es.teloarreglo.avelino.AvelinoInput
+import es.teloarreglo.avelino.AvelinoRequests
+import es.teloarreglo.avelino.RequestChannels
+import es.teloarreglo.avelino.RequestsState
+import es.teloarreglo.catalogue.Catalogue
+import es.teloarreglo.chat.Conversation
+import es.teloarreglo.home.HomeAddress
 import es.teloarreglo.chat.AVELINO_PHOTO_MAX_SIDE
 import es.teloarreglo.chat.preparePhoto
 
@@ -71,18 +78,28 @@ fun AvelinoEntryCard(entry: AvelinoEntry, onClick: () -> Unit) {
     }
 }
 
-/** Keeps the Consulta across rotation; one per account. */
-private class ConsultaHolder(avelino: Avelino) : ViewModel() {
+/** Keeps the Consulta and the requests being sent across rotation; one per account. */
+private class ConsultaHolder(avelino: Avelino, channels: ((cachedPhoto: (String) -> ByteArray?) -> RequestChannels)?) : ViewModel() {
     val session = ConsultaSession(avelino, viewModelScope).also { it.load() }
+    val requests = channels?.let { AvelinoRequests(it(session::cachedPhoto), viewModelScope) }
 }
+
+/** What the screen needs besides the Consulta: the catalogue for the cards, the client's home and where links go. */
+class AvelinoLinks(
+    val catalogue: Catalogue,
+    val home: HomeAddress?,
+    val onOpenProfile: (String) -> Unit,
+    val onOpenConversation: (Conversation) -> Unit,
+)
 
 /** The screen of the Consulta (#108), without the bottom bar. [onOpenSearch] opens the Búsqueda with a trade (or none). */
 @Composable
 fun AvelinoRoute(
     avelino: Avelino, accountId: String, onBack: () -> Unit, onOpenSearch: (String?) -> Unit, onSetHome: () -> Unit,
+    links: AvelinoLinks, channels: ((cachedPhoto: (String) -> ByteArray?) -> RequestChannels)?,
 ) {
-    val holder = viewModel(key = "avelino/$accountId") { ConsultaHolder(avelino) }
-    AvelinoScreen(holder.session, avelino::photoUrl, onBack, onOpenSearch, onSetHome)
+    val holder = viewModel(key = "avelino/$accountId") { ConsultaHolder(avelino, channels) }
+    AvelinoScreen(holder.session, avelino::photoUrl, onBack, onOpenSearch, onSetHome, holder.requests, links)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -90,9 +107,23 @@ fun AvelinoRoute(
 fun AvelinoScreen(
     session: ConsultaSession, photoUrl: suspend (String) -> String,
     onBack: () -> Unit, onOpenSearch: (String?) -> Unit, onSetHome: () -> Unit,
+    requests: AvelinoRequests?, links: AvelinoLinks,
 ) {
     BackHandler(onBack = onBack)
     val state by session.state.collectAsStateWithLifecycle()
+    val sending by (requests?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(RequestsState()) }).collectAsStateWithLifecycle()
+    // Requests sent earlier in this Consulta (by their derived key) are recognised when the screen opens.
+    val recommendedIds = state.turns.flatMap { it.recommended.orEmpty() }.map { it.profileId }.distinct()
+    LaunchedEffect(state.consultationId, recommendedIds) { if (!state.loading) requests?.recall(state.consultationId, recommendedIds) }
+    val progress = sending.takeIf { it.consultationId == state.consultationId && it.items.isNotEmpty() }
+    val sent = if (sending.consultationId == state.consultationId) sending.sent else emptySet()
+    val prepared = state.prepared
+    val consultationId = state.consultationId
+    if (state.reviewing && prepared != null && consultationId != null && requests != null) {
+        RequestReview(consultationId, prepared, state.chosen, state.consultaPhotos, links.home, requests, photoUrl,
+            onClose = session::closeReview)
+        return
+    }
     var confirmingNew by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     val context = LocalContext.current
@@ -121,6 +152,28 @@ fun AvelinoScreen(
                 contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item(key = "greeting") { AvelinoBubble { Text(stringResource(R.string.avelino_greeting)) } }
                 items(state.turns, key = { "turn_${it.seq}" }) { turn -> ConsultaTurnItem(turn, photoUrl) }
+                state.choosing?.let { cards ->
+                    item(key = "cards") {
+                        RecommendedCards(cards, state.marked, sent, state.turns.last().problemType, links.home?.concejoName,
+                            links.catalogue, enabled = !state.waiting, onToggle = session::toggle, onViewProfile = links.onOpenProfile)
+                    }
+                }
+                if (state.dating != null && !state.waiting) item(key = "date") {
+                    DateCard(state.consultationId, enabled = !state.waiting) { date, slot, bubble ->
+                        session.act(AvelinoInput.SetDate(date.toString(), slot), clientText = bubble)
+                    }
+                }
+                if (prepared != null && requests != null && !state.waiting &&
+                    state.chosen.any { it.profileId !in sent && progress?.items?.none { i -> i.recipient.profileId == it.profileId } != false }) {
+                    item(key = "review") {
+                        Button(onClick = session::openReview, modifier = Modifier.fillMaxWidth().testTag("avelino_open_review")) {
+                            Text(stringResource(R.string.avelino_review_action))
+                        }
+                    }
+                }
+                progress?.let { p ->
+                    item(key = "progress") { RequestsProgress(p, onRetry = { requests?.retry(it) }, onOpenConversation = links.onOpenConversation) }
+                }
                 state.sending?.let { sending ->
                     item(key = "sending") {
                         ClientBubble {
@@ -137,7 +190,13 @@ fun AvelinoScreen(
                 if (!state.waiting) item(key = "exits") { ConsultaExits(state, onOpenSearch, onNew = { confirmingNew = true }) }
             }
             ConsultaNoticeLine(state.notice, onRetry = session::retry, onSetHome = onSetHome, onDismiss = session::dismissNotice)
-            if (!state.full) ConsultaComposer(state, session, onPickPhoto = {
+            val choosing = state.choosing
+            val chooseText = stringResource(R.string.avelino_choose_bubble,
+                namesList(choosing.orEmpty().filter { it.ref in state.marked }.map { it.name }))
+            val rejectText = stringResource(R.string.avelino_reject)
+            if (choosing != null) PickBar(choosing.count { it.ref in state.marked }, enabled = !state.waiting && !state.loading,
+                onChoose = { session.chooseMarked(chooseText) }, onReject = { session.act(AvelinoInput.Reject(), rejectText) })
+            else if (!state.full) ConsultaComposer(state, session, onPickPhoto = {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             })
         }
@@ -160,7 +219,7 @@ private fun ClientBubble(content: @Composable ColumnScope.() -> Unit) =
         ChatBubble(true, stringResource(R.string.chat_you), content = content)
     }
 
-/** The client's message, the highlighted safety advice and Avelino's reply. Recommended as text until #109's cards. */
+/** The client's message, the highlighted safety advice and Avelino's reply; the cards follow the last turn (#109). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConsultaTurnItem(turn: ConsultaTurn, photoUrl: suspend (String) -> String) {
@@ -175,11 +234,6 @@ private fun ConsultaTurnItem(turn: ConsultaTurn, photoUrl: suspend (String) -> S
         turn.safety?.let { SafetyBox(it) }
         AvelinoBubble {
             Text(turn.reply)
-            turn.recommended?.takeIf { it.isNotEmpty() }?.let { recommended ->
-                Text(stringResource(R.string.avelino_recommended_title), style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = 4.dp))
-                recommended.forEach { Text("• " + it.name, modifier = Modifier.testTag("avelino_recommended_${it.ref}")) }
-            }
             if (turn.simulated) Text(stringResource(R.string.avelino_simulated), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp).testTag("avelino_simulated"))
         }
