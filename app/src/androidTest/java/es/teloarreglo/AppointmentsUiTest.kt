@@ -228,6 +228,70 @@ class AppointmentsUiTest {
         assertEquals(1, fake.requestKeys.distinct().size)
     }
 
+    /** #87: without an appointment the panel says the conversation is still just that. */
+    @Test fun withoutAppointmentsItExplainsTheyAreStillTalking() {
+        compose.setContent { AppointmentsPanel(FakeAppointments(), "pro", conversation, rememberCoroutineScope(), noPin) }
+        waitForTag("appointment_none")
+        compose.onNodeWithTag("appointment_none").assertTextEquals(resources.getString(R.string.appointment_none))
+    }
+
+    /** #87: more than one appointment fold into their date and state; one unfolds at a time. */
+    @Test fun severalAppointmentsFoldIntoAnAccordion() {
+        val fake = seeded().apply {
+            kotlinx.coroutines.runBlocking {
+                request("conversation", "key-2", AppointmentRequest("Enchufe", Instant.now().plusSeconds(172_800),
+                    Instant.now().plusSeconds(180_000), "Calle Ficticia 1", 43.36, -5.85))
+            }
+        }
+        compose.setContent { AppointmentsPanel(fake, "client", conversation, rememberCoroutineScope(), noPin) }
+        waitForTag("appointment_card")
+        compose.onNodeWithTag("appointment_card").performClick()
+        waitForTag("appointment_fold_a1")
+        compose.onNodeWithTag("appointment_fold_phase_a1").assertTextEquals(resources.getString(R.string.appointment_phase_requested))
+        compose.onAllNodesWithTag("appointment_a1").assertCountEquals(0)
+        compose.onAllNodesWithTag("appointment_a2").assertCountEquals(0)
+        compose.onNodeWithTag("appointment_fold_a2").performScrollTo().performClick()
+        compose.onNodeWithTag("appointment_a2").assertExists()
+        compose.onNodeWithTag("appointment_fold_a1").performScrollTo().performClick()
+        compose.onNodeWithTag("appointment_a1").assertExists()
+        compose.onAllNodesWithTag("appointment_a2").assertCountEquals(0)
+        compose.onNodeWithTag("appointment_fold_a1").performScrollTo().performClick()
+        compose.onAllNodesWithTag("appointment_a1").assertCountEquals(0)
+    }
+
+    /** #87: with a single appointment the list shows it unfolded, as before. */
+    @Test fun aSingleAppointmentIsNotFolded() {
+        val fake = seeded()
+        compose.setContent { AppointmentsPanel(fake, "client", conversation, rememberCoroutineScope(), noPin) }
+        waitForTag("appointment_card")
+        compose.onNodeWithTag("appointment_card").performClick()
+        waitForTag("appointment_a1")
+        compose.onAllNodesWithTag("appointment_fold_a1").assertCountEquals(0)
+    }
+
+    private class MemorySeen : SeenBanners {
+        val kept = mutableMapOf<String, String>()
+        override fun get(key: String) = kept[key]
+        override fun put(key: String, fingerprint: String) { kept[key] = fingerprint }
+    }
+
+    /** #87: news since the last visit marks the banner; entering again without changes does not. */
+    @Test fun theBannerTellsTheNewsOnlyOnce() {
+        val fake = seeded()
+        val pulse = BannerPulse(MemorySeen())
+        var visit by mutableIntStateOf(1)
+        compose.setContent {
+            key(visit) { AppointmentsPanel(fake, "client", conversation, rememberCoroutineScope(), noPin, bannerPulse = pulse) }
+        }
+        waitForTag("appointment_card_news")
+        compose.onNodeWithTag("appointment_card_news").assertTextEquals(resources.getString(R.string.appointment_banner_news))
+        visit = 2
+        waitForTag("appointment_card")
+        compose.waitForIdle()
+        Thread.sleep(500)
+        compose.onAllNodesWithTag("appointment_card_news").assertCountEquals(0)
+    }
+
     private fun seeded() = FakeAppointments().apply {
         kotlinx.coroutines.runBlocking {
             request("conversation", "key", AppointmentRequest("Fuga", Instant.now().plusSeconds(86_400),

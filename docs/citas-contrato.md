@@ -1219,3 +1219,31 @@ supabase db reset --local && supabase test db   # incluye problem_type.test.sql
 python3 scripts/contract_appointments.py --local
 (cd scripts && python3 -m unittest test_demo_data)
 ```
+
+## Banner con novedades, acordeón y conversación sin citas — #87
+
+Solo la app; el servidor no cambia.
+
+- `appointments/AppointmentCard.kt`:
+  - `Appointment.phase` (`AppointmentPhase`): `PENDING` → Solicitada, `CONFIRMED` → Programada, `STARTED` →
+    Realizando, `DONE` → Realizada, `COMPLETED` con pago integrado → Pagada, `COMPLETED` sin él (gratuita o pago
+    directo) → Cerrada, `CANCELLED` → Cancelada; una incidencia que bloquea la entrega → Incidencia.
+  - `Appointment.shownStart`: inicio de la propuesta vigente (`proposalInForce`) o, si no hay, el solicitado.
+  - `bannerFingerprint(citas)`: SHA-256 de lo que el servidor dice de las citas de la conversación (id, versión,
+    etapa, marcas de tiempo, problema, dirección, estado de propuestas y cambios, dinero, incidencias, reclamaciones y
+    confirmación de visita), en orden de id. No cuenta el teléfono de contacto, que se lee en el momento. Sin citas: `""`.
+  - `BannerPulse` / `SeenBanners`: guarda la última huella vista por `cuenta|conversación` en las preferencias privadas
+    `seen_banners` (`PreferencesSeenBanners`). `entered` (primera carga tras entrar o volver a la app) dice si late:
+    huella no vacía y distinta de la guardada; `seen` (cargas siguientes) guarda la huella sin latir.
+- `AppointmentsPanel`:
+  - Parámetro `bannerPulse` (null = nunca late). El banner (`appointment_card`) escala tres veces a 1,04 en unos
+    1,8 s, salvo con `ANIMATOR_DURATION_SCALE` = 0 (`pulseMoves`), y muestra «Novedades en la cita»
+    (`appointment_card_news`, región viva) con borde hasta que se pulsa.
+  - Sin citas: `appointment_none` («Todavía no hay ninguna cita: de momento estáis en la conversación…»).
+  - Con más de una cita, «Citas» muestra filas plegables `appointment_fold_<id>` (fecha, problema, estado
+    `appointment_fold_phase_<id>`, flecha); una abierta a la vez, que despliega el detalle de siempre
+    (`appointment_<id>`). TalkBack: «Cita del {fecha}, {estado}: {problema}», «desplegada/plegada» y la acción
+    «ver el detalle/plegar». Con una cita no hay filas plegables.
+- Pruebas: `AppointmentBannerTest` (estados, fecha, huella, latido una sola vez por cambio, por cuenta y conversación,
+  sin movimiento con animaciones desactivadas) y `AppointmentsUiTest` (acordeón, cita única, sin citas y novedades).
+

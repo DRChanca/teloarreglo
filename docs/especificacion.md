@@ -108,6 +108,16 @@ Decisiones de David, 29 de noviembre de 2026 ([#103](https://github.com/DRChanca
 - **Idiomas**: pantalla en es, de, en y fr; Avelino escribe en español o en el idioma en que le escriba el cliente.
 - Contrato: [avelino-contrato.md](avelino-contrato.md). Comprobación: [comprobacion-avelino.md](comprobacion-avelino.md).
 
+## Actualización: interfaz de citas, teléfono y filtros (#87, 29-11-2026)
+
+Petición de David en [#87](https://github.com/DRChanca/teloarreglo/issues/87). Solo cambia la interfaz; las reglas de negocio, el servidor y el contrato del teléfono de contacto no cambian.
+
+- **Banner de la cita en la conversación**: al entrar en una conversación (o volver a la app sobre ella), si sus citas cambiaron desde la última vez que esta cuenta las vio en ese teléfono (una cita nueva o cualquier cambio de estado, condiciones, dinero, incidencias, reclamaciones o confirmación de visita), el banner late tres veces y muestra «Novedades en la cita» con un borde hasta que se pulsa o se sale. No vuelve a latir hasta un cambio nuevo; lo que se ve con la conversación abierta, acciones propias incluidas, cuenta como visto. Con las animaciones del sistema desactivadas no se mueve; el texto y el borde siguen. Lo último visto se guarda solo en el teléfono, como huella por cuenta y conversación.
+- **Sin citas**: la conversación explica que todavía no hay ninguna cita y que de momento solo se está hablando.
+- **Acordeón de citas**: en «Citas» de una conversación, con más de una cita cada una se pliega en una fila con su fecha (la de la propuesta vigente o, si no hay, la solicitada) y a la derecha su estado: «Solicitada», «Programada», «Realizando», «Realizada», «Pagada» (cerrada con pago integrado), «Cerrada» (cerrada sin pago integrado: gratuita o con pago directo, que la app no certifica), «Cancelada» o «Incidencia» (una incidencia bloquea la entrega). Al pulsar una se despliega su detalle y se pliega la que estuviera abierta. Con una sola cita se muestra desplegada, como antes.
+- **Teléfono de contacto**: a la izquierda del número, la bandera y el prefijo del país (España +34 por defecto, con una lista de países). El número se muestra y se escribe espaciado: «+34 XXX XX XX XX» en España y un agrupado propio en el resto. Con España elegida se exigen 9 dígitos que empiezan por 6, 7, 8 o 9. Se guarda igual que antes, en E.164 ([telefono-contrato.md](telefono-contrato.md)).
+- **Filtro de tiempo de respuesta** en la Búsqueda (ver «Filtros»).
+
 ## Actualización: tiempo de respuesta, teléfono de contacto y ventana de llegada (25-11-2026)
 
 Decisiones de David, 25 de noviembre de 2026 ([#62](https://github.com/DRChanca/teloarreglo/issues/62), [ADR 0002](adr/0002-seguimiento-solo-en-ventana-de-llegada.md)). Sustituyen lo anterior incompatible en este documento (§1 «no por seguimiento en directo», §2 y §7). Vocabulario en `GLOSSARY.md`: «Profesional» (no «trabajador»), «Cliente», «Tiempo de respuesta», «Teléfono de contacto», «Ventana de llegada».

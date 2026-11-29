@@ -184,6 +184,11 @@ class TeloarregloApplication : Application() {
 
     /** Search options from Ajustes (#61), such as showing the map with the results. */
     val searchPreferences: SearchPreferences by lazy { SearchPreferences(getSharedPreferences("search", MODE_PRIVATE)) }
+    /** What each account last saw of each conversation's appointments (#87): fingerprints only, on this phone. */
+    val bannerPulse: es.teloarreglo.appointments.BannerPulse by lazy {
+        es.teloarreglo.appointments.BannerPulse(
+            es.teloarreglo.appointments.PreferencesSeenBanners(getSharedPreferences("seen_banners", MODE_PRIVATE)))
+    }
 
     /** The person's own name (#40), asked once if the account has none; null without configuration. */
     val accountNameSession: es.teloarreglo.identity.AccountNameSession? by lazy {

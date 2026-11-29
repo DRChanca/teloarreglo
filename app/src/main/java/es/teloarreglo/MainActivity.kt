@@ -252,7 +252,8 @@ class MainActivity : AppCompatActivity() {
                                             home = home),
                                         incidentTools = app.incidents?.let { IncidentTools(it, app.chatAttachments, app.warrantyClaims) },
                                         reviews = app.reviews, zones = app.workZones, arrivals = app.arrivals,
-                                        assistant = app.assistant, visitConfirmations = app.visitConfirmations)
+                                        assistant = app.assistant, visitConfirmations = app.visitConfirmations,
+                                        bannerPulse = app.bannerPulse)
                                 } },
                                 attachments = app.chatAttachments,
                                 evidence = app.incidents?.let { remember(it) { ChatEvidenceLink(it, app.applicationScope) } },

@@ -15,6 +15,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -69,8 +87,16 @@ fun AppointmentsPanel(
     assistant: es.teloarreglo.assistant.Assistant? = null,
     /** Confirmación de visita (#92): the client's answer; null hides the block. */
     visitConfirmations: es.teloarreglo.appointments.VisitConfirmations? = null,
+    /** What this account last saw of each conversation (#87): the banner beats on news; null never beats. */
+    bannerPulse: BannerPulse? = null,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // #87: the first load after entering the conversation (or coming back to the app on it) compares with what this
+    // account last saw; later loads, own actions included, count as seen. [beat] starts the pulse.
+    var entering by remember(conversation.id) { mutableStateOf(true) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { entering = true }
+    var beat by remember(conversation.id) { mutableIntStateOf(0) }
+    var news by remember(conversation.id) { mutableStateOf(false) }
     var list by remember(conversation.id) { mutableStateOf<List<Appointment>?>(null) }
     var reviewStates by remember(conversation.id) { mutableStateOf<Map<String, AppointmentReviewState>>(emptyMap()) }
     var loadFailed by remember(conversation.id) { mutableStateOf(false) }
@@ -80,7 +106,16 @@ fun AppointmentsPanel(
     LaunchedEffect(appointments, conversation.id, refresh) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                try { list = appointments.list(conversation.id); loadFailed = false }
+                try {
+                    val loaded = appointments.list(conversation.id)
+                    list = loaded; loadFailed = false
+                    if (bannerPulse != null) {
+                        if (entering) {
+                            entering = false
+                            if (bannerPulse.entered(accountId, conversation.id, loaded)) { news = true; beat++ }
+                        } else bannerPulse.seen(accountId, conversation.id, loaded)
+                    }
+                }
                 catch (error: Exception) { if (error is CancellationException) throw error; loadFailed = true }
                 if (reviews != null) try { reviewStates = reviews.states(conversation.id) }
                 catch (error: Exception) { if (error is CancellationException) throw error }
@@ -111,13 +146,23 @@ fun AppointmentsPanel(
             style = MaterialTheme.typography.bodySmall)
         val latest = current.firstOrNull()
         if (latest == null) {
-            if (list != null) Text(stringResource(R.string.appointment_none), style = MaterialTheme.typography.bodySmall)
+            // #87: no appointment means the conversation is still only that, a conversation.
+            if (list != null) Text(stringResource(R.string.appointment_none), style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("appointment_none"))
             if (isClient) OutlinedButton(onClick = { sheet = "request" }, modifier = Modifier.testTag("appointment_request")) {
                 Text(stringResource(R.string.appointment_request))
             }
         } else {
-            ElevatedCard(onClick = { sheet = "list" }, modifier = Modifier.fillMaxWidth().testTag("appointment_card")) {
+            val pulse = rememberBannerPulse(beat)
+            val newsLabel = stringResource(R.string.appointment_banner_news)
+            ElevatedCard(onClick = { news = false; sheet = "list" }, modifier = Modifier.fillMaxWidth()
+                .graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
+                .then(if (news) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CardDefaults.elevatedShape) else Modifier)
+                .testTag("appointment_card")) {
                 Column(Modifier.padding(12.dp)) {
+                    // Words as well as motion and colour: TalkBack hears it, and it stays with animations off.
+                    if (news) Text(newsLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("appointment_card_news").semantics { liveRegion = LiveRegionMode.Polite })
                     Text(noticeText(latest, accountId), style = MaterialTheme.typography.bodyMedium)
                     ReservationLine(latest, latest.professionalId == accountId)
                     Text(stringResource(R.string.appointment_view_all, current.size), color = MaterialTheme.colorScheme.primary,
@@ -154,19 +199,103 @@ fun AppointmentsPanel(
                         if (isClient) Button(onClick = { sheet = "request" }, modifier = Modifier.testTag("appointment_new_request")) {
                             Text(stringResource(R.string.appointment_new_request))
                         }
+                        // #87: with more than one appointment each folds into its date and state (accordion, one open).
+                        // Folding keeps what each appointment saves (an uncertain payment's retry key among it).
+                        var unfolded by rememberSaveable(conversation.id) { mutableStateOf<String?>(null) }
+                        val folded = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                         current.forEach { appointment ->
-                            AppointmentDetails(appointment, accountId, appointments, scope, pins.mapsReady,
+                            if (current.size > 1) AppointmentFold(appointment, unfolded == appointment.id,
+                                onToggle = { unfolded = if (unfolded == appointment.id) null else appointment.id })
+                            if (current.size == 1 || unfolded == appointment.id) folded.SaveableStateProvider(appointment.id) { AppointmentDetails(appointment, accountId, appointments, scope, pins.mapsReady,
                                 onPropose = { sheet = "propose:${appointment.id}" }, onChanged = { refresh++ },
                                 onChange = { sheet = "change:${appointment.id}" },
                                 onCorrection = { sheet = "correction:${appointment.id}" }, incidentTools = incidentTools,
                                 reviews = reviews, reviewState = reviewStates[appointment.id],
                                 onChooseMessages = chooseMessages, zoneNotice = zoneNotice,
                                 arrivalWindow = arrivals?.let { a -> { ArrivalWindowSection(it, it.professionalId == accountId, a, pins.mapsReady) } },
-                                clientName = conversation.counterpartName(accountId))
+                                clientName = conversation.counterpartName(accountId)) }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Whether the system lets things move (#87): «Quitar animaciones» and an animator scale of 0 both mean no. The
+ * banner then does not beat; its border and «Novedades» still tell the news.
+ */
+internal fun pulseMoves(animatorScale: Float): Boolean = animatorScale > 0f
+
+/** Scale of the banner: three short beats each time [beat] grows, unless the system asks for no motion. */
+@Composable
+private fun rememberBannerPulse(beat: Int): Animatable<Float, *> {
+    val scale = remember { Animatable(1f) }
+    val context = LocalContext.current
+    LaunchedEffect(beat) {
+        if (beat == 0) return@LaunchedEffect
+        val animatorScale = android.provider.Settings.Global.getFloat(context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        if (!pulseMoves(animatorScale)) return@LaunchedEffect
+        repeat(3) {
+            scale.animateTo(1.04f, tween(260))
+            scale.animateTo(1f, tween(340))
+        }
+    }
+    return scale
+}
+
+@StringRes
+internal fun phaseLabel(phase: AppointmentPhase): Int = when (phase) {
+    AppointmentPhase.REQUESTED -> R.string.appointment_phase_requested
+    AppointmentPhase.SCHEDULED -> R.string.appointment_phase_scheduled
+    AppointmentPhase.IN_PROGRESS -> R.string.appointment_phase_in_progress
+    AppointmentPhase.DONE -> R.string.appointment_phase_done
+    AppointmentPhase.PAID -> R.string.appointment_phase_paid
+    AppointmentPhase.CLOSED -> R.string.appointment_phase_closed
+    AppointmentPhase.CANCELLED -> R.string.appointment_phase_cancelled
+    AppointmentPhase.INCIDENT -> R.string.appointment_phase_incident
+}
+
+/**
+ * One folded appointment of the accordion (#87): its date and, on the right, its state. A tap unfolds its
+ * details below (and folds the one that was open); TalkBack hears the date, the state and whether it is open.
+ */
+@Composable
+private fun AppointmentFold(appointment: Appointment, open: Boolean, onToggle: () -> Unit) {
+    val date = dateTimeFormat().format(appointment.shownStart)
+    val phase = stringResource(phaseLabel(appointment.phase))
+    val description = stringResource(R.string.appointment_fold_description, date, phase, appointment.problem)
+    val state = stringResource(if (open) R.string.appointment_fold_open else R.string.appointment_fold_closed)
+    val action = stringResource(if (open) R.string.appointment_fold_close else R.string.appointment_fold_unfold)
+    val ended = appointment.phase in setOf(AppointmentPhase.CANCELLED, AppointmentPhase.PAID, AppointmentPhase.CLOSED)
+    Surface(
+        color = if (open) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(top = TeloTheme.spacing.small).heightIn(min = 56.dp)
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                stateDescription = state
+            }
+            .testTag("appointment_fold_${appointment.id}"),
+    ) {
+        Row(Modifier.padding(horizontal = TeloTheme.spacing.medium, vertical = TeloTheme.spacing.small),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TeloTheme.spacing.small)) {
+            Column(Modifier.weight(1f)) {
+                Text(date, style = MaterialTheme.typography.titleSmall)
+                Text(appointment.problem, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Surface(
+                color = if (ended) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(phase, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = TeloTheme.spacing.small, vertical = 2.dp)
+                        .testTag("appointment_fold_phase_${appointment.id}"))
+            }
+            Icon(if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null)
         }
     }
 }
