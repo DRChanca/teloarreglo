@@ -48,6 +48,9 @@ import es.teloarreglo.avelino.AvelinoInput
 import es.teloarreglo.avelino.AvelinoRequests
 import es.teloarreglo.avelino.RequestChannels
 import es.teloarreglo.avelino.RequestsState
+import es.teloarreglo.avelino.RequestItem
+import es.teloarreglo.avelino.Recipient
+import es.teloarreglo.avelino.RequestStatus
 import es.teloarreglo.catalogue.Catalogue
 import es.teloarreglo.chat.Conversation
 import es.teloarreglo.home.HomeAddress
@@ -114,14 +117,21 @@ fun AvelinoScreen(
     val sending by (requests?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(RequestsState()) }).collectAsStateWithLifecycle()
     // Requests sent earlier in this Consulta (by their derived key) are recognised when the screen opens.
     val recommendedIds = state.turns.flatMap { it.recommended.orEmpty() }.map { it.profileId }.distinct()
-    LaunchedEffect(state.consultationId, recommendedIds) { if (!state.loading) requests?.recall(state.consultationId, recommendedIds) }
-    val progress = sending.takeIf { it.consultationId == state.consultationId && it.items.isNotEmpty() }
+    LaunchedEffect(state.consultationId, recommendedIds, state.loading) { if (!state.loading) requests?.recall(state.consultationId, recommendedIds) }
+    // Requests sent before the screen opened have no progress of their own: they show as sent, without a link.
+    val progress = sending.takeIf { it.consultationId == state.consultationId }?.let { s ->
+        if (s.items.isNotEmpty()) s
+        else state.chosen.filter { it.profileId in s.earlier }.takeIf { it.isNotEmpty() }?.let { earlier ->
+            s.copy(items = earlier.map { RequestItem(Recipient(it.profileId, it.name), RequestStatus.Sent("", 0)) })
+        }
+    }
     val sent = if (sending.consultationId == state.consultationId) sending.sent else emptySet()
     val prepared = state.prepared
     val consultationId = state.consultationId
+    var reviewDraft by rememberSaveable(consultationId) { mutableStateOf(ReviewDraft()) }
     if (state.reviewing && prepared != null && consultationId != null && requests != null) {
         RequestReview(consultationId, prepared, state.chosen, state.consultaPhotos, links.home, requests, photoUrl,
-            onClose = session::closeReview)
+            reviewDraft, onDraft = { reviewDraft = it }, onClose = session::closeReview)
         return
     }
     var confirmingNew by rememberSaveable { mutableStateOf(false) }
@@ -158,7 +168,7 @@ fun AvelinoScreen(
                             links.catalogue, enabled = !state.waiting, onToggle = session::toggle, onViewProfile = links.onOpenProfile)
                     }
                 }
-                if (state.dating != null && !state.waiting) item(key = "date") {
+                if (state.dating != null) item(key = "date") {
                     DateCard(state.consultationId, enabled = !state.waiting) { date, slot, bubble ->
                         session.act(AvelinoInput.SetDate(date.toString(), slot), clientText = bubble)
                     }

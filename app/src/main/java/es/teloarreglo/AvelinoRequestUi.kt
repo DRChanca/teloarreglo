@@ -43,6 +43,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+/** What the client changed in the review: the problem text (null: as Avelino wrote it) and the photos left out. */
+data class ReviewDraft(val problem: String? = null, val unmarked: List<String> = emptyList()) : java.io.Serializable
+
 /** Days ahead a request can be dated (#101): from tomorrow to +60. */
 private const val DATE_DAYS_AHEAD = 60L
 
@@ -146,7 +149,7 @@ private fun Motive(lines: List<MotiveLine>, ref: String) {
         lines.forEach { line ->
             when (line) {
                 is MotiveLine.Experience -> Text(pluralStringResource(R.plurals.avelino_motive_experience, line.count, line.count,
-                    stringResource(problemTypeLabel(line.problemType)!!).lowercase(LocalConfiguration.current.locales[0])),
+                    stringResource(problemTypeLabel(line.problemType)!!)),
                     style = small, color = MaterialTheme.colorScheme.primary)
                 is MotiveLine.Rating -> ProfileRating(line.rating, line.reviewCount, compact = true)
                 MotiveLine.NoReviews -> Text(stringResource(R.string.avelino_motive_no_reviews), style = small, color = muted)
@@ -258,12 +261,13 @@ internal fun RequestsProgress(state: RequestsState, onRetry: (String) -> Unit, o
 @Composable
 internal fun RequestReview(
     consultationId: String, request: AvelinoRequest, chosen: List<AvelinoRecommended>, photos: List<String>,
-    home: HomeAddress?, requests: AvelinoRequests, photoUrl: suspend (String) -> String, onClose: () -> Unit,
+    home: HomeAddress?, requests: AvelinoRequests, photoUrl: suspend (String) -> String,
+    /** The edited problem (null: Avelino's) and the unmarked photos, kept by the caller so Back does not lose them. */
+    draft: ReviewDraft, onDraft: (ReviewDraft) -> Unit, onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
-    var problem by rememberSaveable(consultationId) { mutableStateOf(request.problem) }
-    // Paths the client unmarked; every photo goes by default.
-    var unmarked by rememberSaveable(consultationId) { mutableStateOf(listOf<String>()) }
+    val problem = draft.problem ?: request.problem
+    val unmarked = draft.unmarked
     val sent = requests.state.collectAsState().value.sent
     val recipients = chosen.filter { it.profileId !in sent }
     val date = request.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -280,7 +284,7 @@ internal fun RequestReview(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("avelino_review"),
                 verticalArrangement = Arrangement.spacedBy(TeloTheme.spacing.small)) {
                 Text(stringResource(R.string.avelino_review_to, names), style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(problem, { if (it.length <= 2000) problem = it }, minLines = 4,
+                OutlinedTextField(problem, { if (it.length <= 2000) onDraft(draft.copy(problem = it)) }, minLines = 4,
                     label = { Text(stringResource(R.string.avelino_review_problem)) },
                     modifier = Modifier.fillMaxWidth().testTag("avelino_review_problem"))
                 Text(stringResource(R.string.avelino_review_problem_help, problem.length), style = MaterialTheme.typography.bodySmall)
@@ -302,7 +306,7 @@ internal fun RequestReview(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 ChatPhotoBubble(path, photoUrl, DpSize(96.dp, 72.dp))
                                 Checkbox(checked = path !in unmarked,
-                                    onCheckedChange = { unmarked = if (it) unmarked - path else unmarked + path },
+                                    onCheckedChange = { onDraft(draft.copy(unmarked = if (it) unmarked - path else unmarked + path)) },
                                     modifier = Modifier.semantics { contentDescription = checkLabel }.testTag("avelino_review_photo_${index + 1}"))
                             }
                         }

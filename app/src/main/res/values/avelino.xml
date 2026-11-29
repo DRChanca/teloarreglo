@@ -49,9 +49,9 @@
     <string name="avelino_pick_card">Elegir a %1$s</string>
     <string name="avelino_motive_label">Por qué te lo recomiendo</string>
     <plurals name="avelino_motive_experience">
-        <item quantity="one">Ha hecho %1$d trabajo de %2$s con Teloarreglo</item>
-        <item quantity="many">Ha hecho %1$d trabajos de %2$s con Teloarreglo</item>
-        <item quantity="other">Ha hecho %1$d trabajos de %2$s con Teloarreglo</item>
+        <item quantity="one">Ha hecho %1$d trabajo de «%2$s» con Teloarreglo</item>
+        <item quantity="many">Ha hecho %1$d trabajos de «%2$s» con Teloarreglo</item>
+        <item quantity="other">Ha hecho %1$d trabajos de «%2$s» con Teloarreglo</item>
     </plurals>
     <string name="avelino_motive_no_reviews">Aún sin reseñas</string>
     <string name="avelino_view_profile">Ver perfil</string>

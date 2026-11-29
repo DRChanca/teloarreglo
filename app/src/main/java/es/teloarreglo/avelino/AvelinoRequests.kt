@@ -182,8 +182,17 @@ class ChannelsOf(
         attachments.send(conversationId, requestId, AttachmentKind.PHOTO, mime, bytes)
             .filterIsInstance<AttachmentProgress.Sent>().first()
     }
-    override suspend fun photo(path: String): ByteArray = cachedPhoto(path)
-        ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { java.net.URL(avelino.photoUrl(path)).readBytes() }
+    override suspend fun photo(path: String): ByteArray = cachedPhoto(path) ?: download(avelino.photoUrl(path))
+
+    /** The Consulta's photo through its signed URL; an HTTP error is a failure, never bytes to send. */
+    private suspend fun download(url: String): ByteArray = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = 15_000; connection.readTimeout = 30_000
+        try {
+            if (connection.responseCode !in 200..299) throw IOException("photo download: HTTP ${connection.responseCode}")
+            connection.inputStream.use { it.readBytes() }
+        } finally { connection.disconnect() }
+    }
     override suspend fun conversations() = chat.conversations()
     override suspend fun requestIds(conversationId: String) = appointments.list(conversationId).map { it.requestId }
 }
