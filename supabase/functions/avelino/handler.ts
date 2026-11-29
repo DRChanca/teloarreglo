@@ -18,6 +18,7 @@ import {
   type TurnView,
   type Usage,
 } from "./conversation.ts";
+import type { ProblemType } from "./problem_types.ts";
 import { type ApiMessage, type PhotoLoader, PROMPT_VERSION } from "./prompt.ts";
 import type { Home, Recommendation, RecommendationRequest } from "./recommendation.ts";
 
@@ -70,6 +71,11 @@ export interface SaveParams {
   p_simulated: boolean;
   p_usage: Usage | null;
   p_state: ConsultationState;
+  /** What the app shows again when it reloads the Consulta (TurnView). */
+  p_safety: string | null;
+  p_trade: string | null;
+  p_problem_type: ProblemType | null;
+  p_relaxed_min_rating: boolean;
 }
 
 /** Errors are thrown as PostgREST gives them: `{ code, message }` with the reason in `message`. */
@@ -301,6 +307,10 @@ async function run({ consultationId, input }: Parsed, deps: HandlerDeps): Promis
     p_simulated: result.simulated,
     p_usage: result.usage,
     p_state: result.state,
+    p_safety: result.view.safety,
+    p_trade: result.view.trade,
+    p_problem_type: result.view.problem_type,
+    p_relaxed_min_rating: result.view.relaxed_min_rating,
   });
   return ok({
     consultation_id: claim.consultation_id,

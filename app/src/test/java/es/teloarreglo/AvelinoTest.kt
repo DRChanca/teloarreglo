@@ -165,6 +165,28 @@ class AvelinoTest {
         assertEquals("electrical.sparks", third.request!!.problemType)
     }
 
+    @Test fun aStoredTurnBringsBackItsSafetyAdviceTradeProblemTypeAndRelaxedRating() {
+        val consulta = parseConsultation("""{"id":"k1","messages_remaining":18,"photos_remaining":3,"turns":[
+            {"seq":1,"client_text":"Saltan chispas","photo_paths":[],"reply":"Te propongo estos","phase":"recomendando",
+             "recommendations":null,"request":null,"simulated":false,"safety":"Baja el interruptor general",
+             "trade":null,"problem_type":"electrical.sparks","relaxed_min_rating":true},
+            {"seq":2,"client_text":"Limpiar la chimenea","photo_paths":[],"reply":"No hay nadie","phase":"sin_resultados",
+             "recommendations":null,"request":null,"simulated":false,"safety":null,"trade":"cleaning",
+             "problem_type":null,"relaxed_min_rating":false},
+            {"seq":3,"client_text":"Hola","photo_paths":[],"reply":"Dime","phase":"aclarando"}]}""")!!
+        val (sparks, cleaning, older) = consulta.turns
+        assertEquals("Baja el interruptor general", sparks.safety)
+        assertEquals("electrical.sparks", sparks.problemType)
+        assertTrue(sparks.relaxedMinRating)
+        assertEquals("cleaning", cleaning.trade)
+        assertNull(cleaning.safety)
+        assertFalse(cleaning.relaxedMinRating)
+        assertNull(older.safety)
+        assertNull(older.trade)
+        assertNull(older.problemType)
+        assertFalse(older.relaxedMinRating)
+    }
+
     @Test fun theQuotaSaysWhatIsLeftTodayAndWhenItResets() {
         val quota = parseQuota("""{"used":20,"limit":20,"remaining":0,"resets_at":"2026-11-29T23:00:00Z"}""")
         assertEquals(0, quota.remaining)

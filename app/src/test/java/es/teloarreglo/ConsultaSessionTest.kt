@@ -272,6 +272,22 @@ class ConsultaSessionTest {
         assertEquals("plumbing", state.searchTrade)
     }
 
+    @Test fun reenteringAConsultaShowsEachTurnsSafetyAdviceTradeAndExperienceLineAsLive() = runTest {
+        val avelino = FakeAvelino().apply { open = AvelinoConsultation("k1", null, 18, 3, listOf(
+            AvelinoTurn(1, "Saltan chispas", emptyList(), "Te propongo", AvelinoPhase.RECOMENDANDO,
+                safety = "Baja el interruptor general", problemType = "electrical.sparks", relaxedMinRating = true),
+            AvelinoTurn(2, "Limpiar la chimenea", emptyList(), "No hay nadie", AvelinoPhase.SIN_RESULTADOS,
+                trade = "cleaning"))) }
+        val state = session(avelino).state.value
+        val (sparks, cleaning) = state.turns
+        assertEquals("Baja el interruptor general", sparks.safety)
+        assertEquals("electrical.sparks", sparks.problemType)
+        assertTrue(sparks.relaxedMinRating)
+        assertEquals("cleaning", cleaning.trade)
+        assertTrue(state.offersSearch)
+        assertEquals("cleaning", state.searchTrade)
+    }
+
     @Test fun aPhotoKeepsItsNameOnEveryAttemptSoItIsNeverStoredTwice() = runTest {
         val avelino = FakeAvelino().apply { uploadFails = 1 }
         avelino.replies += { id, _ -> reply(id = id!!) }

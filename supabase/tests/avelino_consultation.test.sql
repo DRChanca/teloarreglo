@@ -3,7 +3,7 @@
 -- data before the Edge Function sees it; only service_role saves a turn. Fixtures use the ...1050NN range.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(72);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33950', 'Prueba Avelino', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -84,6 +84,10 @@ select is((select r->'turns'->0->>'reply' from seen), '¿Desde cuándo gotea?', 
 select ok((select r::text not like '%api_messages%' and r::text not like '%secreto%' and r::text not like '%input_tokens%'
  and r::text not like '%questions%' from seen), 'the raw API messages, usage and server state never reach the app');
 select is((select r->>'messages_remaining' from seen), '18', 'the Consulta says how many messages it has left');
+select is((select jsonb_build_object('safety', t->'safety', 'trade', t->'trade', 'problem_type', t->'problem_type',
+ 'relaxed_min_rating', t->'relaxed_min_rating') from seen, jsonb_extract_path(r, 'turns', '0') t),
+ '{"safety":null,"trade":null,"problem_type":null,"relaxed_min_rating":false}'::jsonb,
+ 'a turn saved without its view extras shows no safety box, trade or type and the minimum rating not relaxed');
 
 -- Validation of the message.
 select throws_ok($$select public.claim_avelino_message(null, '   ', '{}', 'v1')$$, '22023', 'invalid_message',
@@ -162,10 +166,18 @@ select lives_ok($$select public.save_avelino_turn('20000000-0000-0000-0000-00000
  array['00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105001/30000000-0000-0000-0000-000000105001.jpg',
   '00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105001/30000000-0000-0000-0000-000000105002.png'],
  'Ya las veo', 'recomendando', '[{"profile_id":"10000000-0000-0000-0000-000000105001","position":1,"reason":"x"}]', null,
- '[]', true, null, '{"phase":"recomendando"}')$$, 'a turn with photos and recommendations is saved');
+ '[]', true, null, '{"phase":"recomendando"}', p_safety => 'Cierra la llave de paso', p_trade => 'plumbing',
+ p_problem_type => 'plumbing.leak', p_relaxed_min_rating => true)$$, 'a turn with photos and recommendations is saved');
+select throws_ok($$select public.save_avelino_turn('20000000-0000-0000-0000-000000105001', 3, 'x', '{}', 'y',
+ 'recomendando', null, null, '[]', true, null, '{}', p_problem_type => 'plumbing.unknown')$$, '22023', 'invalid_turn',
+ 'a problem type outside the catalogue is refused');
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000105001","role":"authenticated"}',true);
+select is((select jsonb_build_object('safety', t->'safety', 'trade', t->'trade', 'problem_type', t->'problem_type',
+ 'relaxed_min_rating', t->'relaxed_min_rating') from jsonb_extract_path(public.avelino_consultation(), 'turns', '1') t),
+ '{"safety":"Cierra la llave de paso","trade":"plumbing","problem_type":"plumbing.leak","relaxed_min_rating":true}'::jsonb,
+ 'reloading the Consulta shows each turn''s safety box, trade, problem type and relaxed minimum rating');
 select throws_ok($$select public.claim_avelino_message(null, 'Otra vez', array['00000000-0000-0000-0000-000000105001/20000000-0000-0000-0000-000000105001/30000000-0000-0000-0000-000000105001.jpg'], 'v1')$$,
  '22023', 'avelino_photo_reused', 'a photo already sent in the Consulta cannot be reused');
 reset role;

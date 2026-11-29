@@ -90,6 +90,34 @@ Deno.test("un mensaje que cuenta lo que pasa: reclama contando, guarda el turno 
   assert(f.turns[0].p_api_messages.length >= 2);
 });
 
+Deno.test("el turno se guarda con lo que la app muestra al volver a entrar: seguridad, tipo y valoración relajada", async () => {
+  const f = fakeDb();
+  const d = deps(f.db);
+  d.recommend = (req) => Promise.resolve({
+    problem_type: req.problemType, recommended: [recommended("a1", "Electricidad Nora")], relaxed_min_rating: true,
+  });
+  const reply = await handleTurn(message("Al enchufar la tostadora saltaron chispas del enchufe y huele a quemado"), d);
+
+  const body = reply.body as AvelinoReply;
+  assertEquals(body.view.phase, "recomendando");
+  assert(f.turns[0].p_safety?.includes("interruptor general"));
+  assertEquals(f.turns[0].p_safety, body.view.safety);
+  assert(f.turns[0].p_problem_type?.startsWith("electrical."));
+  assertEquals(f.turns[0].p_problem_type, body.view.problem_type);
+  assertEquals(f.turns[0].p_relaxed_min_rating, true);
+  assertEquals(f.turns[0].p_trade, body.view.trade);
+});
+
+Deno.test("sin resultados: el turno se guarda con el oficio para abrir la Búsqueda y sin recuadro de seguridad", async () => {
+  const f = fakeDb();
+  await handleTurn(message("Quiero que me limpien la chimenea, cuando sea, no hace falta foto"), deps(f.db));
+
+  assertEquals(f.turns[0].p_phase, "sin_resultados");
+  assertEquals(f.turns[0].p_trade, "cleaning");
+  assertEquals(f.turns[0].p_safety, null);
+  assertEquals(f.turns[0].p_relaxed_min_rating, false);
+});
+
 const FIRST = "Desde ayer gotea el grifo de la cocina por debajo del fregadero. No es urgente, esta semana. No tengo foto.";
 
 Deno.test("elegir en las tarjetas: reclama sin contar, no llama al modelo y propone la solicitud", async () => {

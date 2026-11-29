@@ -169,7 +169,10 @@ internal fun avelinoFailure(status: Int, body: String): AvelinoException {
     return AvelinoException(failure, limit = limit)
 }
 
-/** A stored turn of the open Consulta, as `avelino_consultation()` returns it (no safety advice nor trade). */
+/**
+ * A stored turn of the open Consulta, as `avelino_consultation()` returns it, with what the screen shows again on
+ * reload (safety advice, trade for the Búsqueda, tipo de problema and relaxed minimum rating; null/false in older turns).
+ */
 @Serializable
 data class AvelinoTurn(
     val seq: Int,
@@ -180,6 +183,10 @@ data class AvelinoTurn(
     val recommendations: List<AvelinoRecommended>? = null,
     val request: AvelinoRequest? = null,
     val simulated: Boolean = false,
+    val safety: String? = null,
+    val trade: String? = null,
+    @SerialName("problem_type") val problemType: String? = null,
+    @SerialName("relaxed_min_rating") val relaxedMinRating: Boolean = false,
     @SerialName("created_at") val createdAt: String? = null,
 )
 

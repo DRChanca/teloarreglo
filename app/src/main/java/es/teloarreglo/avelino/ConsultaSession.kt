@@ -18,10 +18,7 @@ const val AVELINO_MAX_TEXT = 2000
 /** A photo in the composer, prepared on the device; [path] once uploaded, so a retry never uploads it twice. */
 class ComposerPhoto(val id: String, val jpeg: ByteArray, val path: String? = null)
 
-/**
- * One exchange of the thread: what the client sent and Avelino's reply. [safety] and [trade] only come with a live
- * reply (the stored turns do not keep them).
- */
+/** One exchange of the thread: what the client sent and Avelino's reply, the same live or reloaded. */
 data class ConsultaTurn(
     val seq: Int,
     val clientText: String?,
@@ -34,7 +31,7 @@ data class ConsultaTurn(
     val safety: String? = null,
     val trade: String? = null,
     val relaxedMinRating: Boolean = false,
-    /** Tipo de problema of the search, for the experience line of the cards; only with a live reply. */
+    /** Tipo de problema of the search, for the experience line of the cards. */
     val problemType: String? = null,
 )
 
@@ -116,7 +113,8 @@ data class ConsultaState(
         turns.lastOrNull()?.phase.let { it == AvelinoPhase.DERIVADA || it == AvelinoPhase.SIN_RESULTADOS }
 }
 
-private fun AvelinoTurn.toTurn() = ConsultaTurn(seq, clientText, photoPaths, reply, phase, recommendations, request, simulated)
+private fun AvelinoTurn.toTurn() = ConsultaTurn(seq, clientText, photoPaths, reply, phase, recommendations, request, simulated,
+    safety, trade, relaxedMinRating, problemType)
 
 /**
  * State of the screen of the Consulta (#108). Holds the composer, uploads the photos to the Consulta before the message,
@@ -155,13 +153,9 @@ class ConsultaSession(
         val open = avelino.consultation()
         val q = quota.await()
         mutable.update { s ->
-            val sameConsulta = open != null && open.id == s.consultationId
             s.copy(loading = false, consultationId = open?.id,
                 newId = if (open == null) s.newId else null,
-                turns = open?.turns?.map { stored ->
-                    // A live reply keeps its safety advice and trade, which are not stored.
-                    s.turns.firstOrNull { sameConsulta && it.seq == stored.seq } ?: stored.toTurn()
-                } ?: emptyList(),
+                turns = open?.turns?.map { it.toTurn() } ?: emptyList(),
                 messagesRemaining = open?.messagesRemaining ?: AVELINO_MAX_MESSAGES,
                 photosRemaining = open?.photosRemaining ?: AVELINO_MAX_PHOTOS,
                 remainingToday = q?.remaining ?: s.remainingToday,
