@@ -1,7 +1,7 @@
 -- Asistente (#92, spec #90): drafts of chat replies and proposals for Pro Asistente, prepared by the Edge Function
 -- `assistant-draft` with Claude. It never sends anything: the app puts the draft in the editable box or form.
 --   * Plan and limit live here, on the server: only the professional of the conversation, on Pro Asistente
---     (private.plan_allows), and 30 drafts per professional per day (Europe/Madrid). A draft counts when claimed, even
+--     (private.plan_at_least), and 30 drafts per professional per day (Europe/Madrid). A draft counts when claimed, even
 --     if Claude fails and the function returns a simulated one.
 --   * assistant_context builds what may reach Claude: messages (author role, text, photo path), services and prices of
 --     the profile, the requested job and the free agenda of the next 7 days. It never selects the address, the contact
@@ -40,7 +40,7 @@ begin
     select c.profile_id into profile from public.conversations c
      where c.id = p_conversation_id and c.professional_id = auth.uid();
     if profile is null then raise exception using errcode = '42501', message = 'permission_denied'; end if;
-    if not private.plan_allows(profile, 'assistant') then
+    if not private.plan_at_least(profile, 'assistant') then
         raise exception using errcode = '42501', message = 'assistant_plan_required';
     end if;
     return profile;
@@ -53,7 +53,7 @@ create function public.assistant_quota()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare profile uuid := private.own_profile(); used integer; available boolean;
 begin
-    available := private.plan_allows(profile, 'assistant');
+    available := private.plan_at_least(profile, 'assistant');
     used := private.assistant_used_today(profile);
     return jsonb_build_object('available', available, 'used', used, 'limit', private.assistant_daily_limit(),
         'remaining', case when available then greatest(private.assistant_daily_limit() - used, 0) else 0 end);

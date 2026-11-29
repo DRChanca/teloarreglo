@@ -109,7 +109,7 @@ declare
     profile uuid := private.own_profile();
     month_start timestamptz := date_trunc('month', now() at time zone 'Europe/Madrid') at time zone 'Europe/Madrid';
 begin
-    if not private.plan_allows(profile, 'pro') then
+    if not private.plan_at_least(profile, 'pro') then
         raise exception using errcode = '42501', message = 'statistics_plan_required';
     end if;
     return jsonb_build_object(
@@ -137,7 +137,7 @@ declare
     window_end timestamptz := (local_month + interval '1 month') at time zone 'Europe/Madrid';
     zone_codes text[];
 begin
-    if not private.plan_allows(profile, 'assistant') then
+    if not private.plan_at_least(profile, 'assistant') then
         raise exception using errcode = '42501', message = 'analytics_plan_required';
     end if;
     select array_agg(z->>'code') into zone_codes

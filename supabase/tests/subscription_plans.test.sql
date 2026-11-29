@@ -1,9 +1,9 @@
 -- Plans Gratis / Pro / Pro Asistente (#92): immediate simulated change, active subscribers migrated to Pro, Destacado
--- with any paid plan and the single plan rule (private.plan_allows) used by Estadísticas, Analíticas, Asistente and
+-- with any paid plan and the single plan rule (private.plan_at_least) used by Estadísticas, Analíticas, Asistente and
 -- confirmación de visita. Fixtures use the ...9201NN range.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 insert into auth.users(id,email,email_confirmed_at) values
  ('00000000-0000-0000-0000-000000920101','plans-pro@example.org',now()),
@@ -55,16 +55,17 @@ select throws_ok($$select public.set_my_plan('pro')$$,'42501','professional_prof
 reset role;
 
 -- Single plan rule, each plan includes the previous one.
-select is(array[private.plan_allows('10000000-0000-0000-0000-000000920101','free'),
-                private.plan_allows('10000000-0000-0000-0000-000000920101','pro'),
-                private.plan_allows('10000000-0000-0000-0000-000000920101','assistant')],
+select is(array[private.plan_at_least('10000000-0000-0000-0000-000000920101','free'),
+                private.plan_at_least('10000000-0000-0000-0000-000000920101','pro'),
+                private.plan_at_least('10000000-0000-0000-0000-000000920101','assistant')],
  array[true,true,true], 'Pro Asistente includes Pro and Gratis');
 update private.subscription_simulations set plan = 'pro' where profile_id = '10000000-0000-0000-0000-000000920101';
-select is(array[private.plan_allows('10000000-0000-0000-0000-000000920101','pro'),
-                private.plan_allows('10000000-0000-0000-0000-000000920101','assistant')],
+select is(array[private.plan_at_least('10000000-0000-0000-0000-000000920101','pro'),
+                private.plan_at_least('10000000-0000-0000-0000-000000920101','assistant')],
  array[true,false], 'Pro does not include Pro Asistente');
-select is(private.plan_allows('10000000-0000-0000-0000-000000920199','pro'), false,
+select is(private.plan_at_least('10000000-0000-0000-0000-000000920199','pro'), false,
  'a profile without simulation is on Gratis');
+select is(private.plan_at_least('10000000-0000-0000-0000-000000920101','gold'), false, 'an unknown plan is never reached');
 
 select * from finish();
 rollback;

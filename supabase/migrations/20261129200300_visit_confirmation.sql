@@ -49,7 +49,7 @@ begin
     select lower(r.during) into current_start from public.agenda_reservations r where r.appointment_id = appt.id;
     update public.visit_confirmations v set answer = p_answer, answered_at = now()
      where v.appointment_id = appt.id and appt.stage = 'confirmed' and v.starts_at = current_start and current_start > now()
-       and private.plan_allows(appt.profile_id, 'assistant')
+       and private.plan_at_least(appt.profile_id, 'assistant')
     returning * into result;
     if result.appointment_id is null then
         raise exception using errcode = 'PT409', message = 'visit_confirmation_unavailable';
@@ -70,7 +70,7 @@ begin
         select a.id, a.client_id, a.conversation_id, lower(r.during) as starts_at from public.appointments a
           join public.agenda_reservations r on r.appointment_id = a.id
          where a.stage = 'confirmed' and lower(r.during) > now() and lower(r.during) <= now() + interval '120 minutes'
-           and private.plan_allows(a.profile_id, 'assistant')
+           and private.plan_at_least(a.profile_id, 'assistant')
            and not exists (select 1 from public.visit_confirmations v where v.appointment_id = a.id
                               and v.starts_at = lower(r.during))
          order by lower(r.during) limit greatest(1, coalesce(p_limit, 200))
@@ -107,7 +107,7 @@ begin
                exists (select 1 from public.visit_confirmations v where v.appointment_id = a.id
                           and v.starts_at = lower(r.during) and v.answer = 'yes'
                           and v.answered_at <= lower(r.during) - interval '1 hour')
-               and private.plan_allows(a.profile_id, 'assistant') as confirmed_by_client
+               and private.plan_at_least(a.profile_id, 'assistant') as confirmed_by_client
           from public.appointments a
           join public.agenda_reservations r on r.appointment_id = a.id
          where a.stage = 'confirmed' and lower(r.during) > now() and lower(r.during) <= now() + interval '60 minutes'

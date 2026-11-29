@@ -186,7 +186,7 @@ Migración `20261129200300_visit_confirmation.sql`; pgTAP `visit_confirmation.te
 llamar (`private.run_call_notices`, cada minuto); no hace falta otra tarea de Cron.
 
 - Debida: cita confirmada cuyo inicio actual está en los próximos 120 minutos y cuyo profesional tiene Pro Asistente
-  en ese momento (`private.plan_allows`). Si se confirma con menos margen, sale en la siguiente pasada. Aviso
+  en ese momento (`private.plan_at_least`). Si se confirma con menos margen, sale en la siguiente pasada. Aviso
   `visit_confirmation` para el **cliente**, payload `{appointment_id, conversation_id, starts_at}`.
 - `public.visit_confirmations(appointment_id, starts_at, asked_at, answer, answered_at)`: los participantes solo ven la
   pregunta del inicio actual (RLS), así que tras un cambio de hora la respuesta anterior deja de verse y la siguiente

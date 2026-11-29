@@ -94,7 +94,8 @@ Migraciones: `20261129200000_subscription_plans.sql`, `20261129200100_statistics
 
 - `private.subscription_simulations(profile_id, plan, updated_at)`: `plan in ('free','pro','assistant')`. La
   migración pasa a `pro` las suscripciones que estaban activas. Sigue sin columnas de pago.
-- `private.plan_allows(profile, needed) → boolean`: **única** regla de plan (cada plan incluye el anterior). La usan
+- `private.plan_at_least(profile, needed) → boolean`: **única** regla de plan (cada plan incluye el anterior; falso
+  para un plan desconocido). El orden sale solo de `private.plan_catalogue()` (`private.plan_rank(plan)`). La usan
   Estadísticas, Analíticas, Asistente y confirmación de visita. `private.profile_plan(profile)` devuelve el plan
   (`free` sin fila).
 - `public.my_subscription()` añade `plan`, `price_cents` (del plan actual: 0, 500 o 1500) y `plans`
