@@ -57,30 +57,6 @@ import es.teloarreglo.home.HomeAddress
 import es.teloarreglo.chat.AVELINO_PHOTO_MAX_SIDE
 import es.teloarreglo.chat.preparePhoto
 
-/**
- * Card at the top of the search list, under the trade chips (#101, variant A). Without a home it asks for it and
- * Avelino does not open; without a session it says to sign in.
- */
-@Composable
-fun AvelinoEntryCard(entry: AvelinoEntry, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().testTag("avelino_entry"),
-        colors = CardDefaults.cardColors(containerColor = TeloTheme.extended.card)) {
-        Column(Modifier.padding(TeloTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(TeloTheme.spacing.small)) {
-            Text(stringResource(R.string.avelino_entry_title), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() })
-            Text(stringResource(when (entry) {
-                AvelinoEntry.READY -> R.string.avelino_entry_text
-                AvelinoEntry.NO_HOME -> R.string.avelino_entry_no_home_text
-                AvelinoEntry.SIGNED_OUT -> R.string.avelino_entry_sign_in_text
-            }), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("avelino_entry_action")) {
-                Text(stringResource(if (entry == AvelinoEntry.NO_HOME) R.string.avelino_entry_no_home_action
-                    else R.string.avelino_entry_action))
-            }
-        }
-    }
-}
-
 /** Keeps the Consulta and the requests being sent across rotation; one per account. */
 private class ConsultaHolder(avelino: Avelino, channels: ((cachedPhoto: (String) -> ByteArray?) -> RequestChannels)?) : ViewModel() {
     val session = ConsultaSession(avelino, viewModelScope).also { it.load() }

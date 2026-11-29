@@ -69,14 +69,14 @@ remoto.
 ## Recorrido de la demostración
 
 1. **Entrada desde la Búsqueda**
-   - [ ] Con la cuenta cliente con casa, en «Buscar», bajo los chips de oficio, se ve la tarjeta «¿No sabes a quién
-         llamar?» con «Hablar con Avelino».
-   - [ ] Sin sesión, la tarjeta pide entrar y lleva a Cuenta.
+   - [ ] Con la cuenta cliente con casa, en «Buscar», arriba a la derecha de la cabecera se ve el logo de Avelino (un
+         obrero con una herramienta sobre cada hombro). Al pulsarlo la pantalla se expande desde el logo y abre Avelino.
+   - [ ] Sin sesión, el logo lleva a Cuenta.
    - [ ] La pantalla abre con el saludo fijo, «Avelino no ve tu dirección ni tu teléfono; solo tu concejo» y «Te
          quedan 20 mensajes hoy».
 2. **Sin casa**
-   - [ ] Con la cuenta sin casa, la tarjeta dice «Para hablar con él, indica antes dónde está tu casa» y «Indicar mi
-         casa» lleva al formulario de la casa. Al guardarla, la tarjeta pasa a «Hablar con Avelino».
+   - [ ] Con la cuenta sin casa, el logo lleva al formulario de la casa (el lector de pantalla dice «Para hablar con
+         él, indica antes dónde está tu casa»). Al guardarla, el logo abre Avelino.
 3. **Mensaje**
    - [ ] Escribir «Me gotea el grifo de la cocina». Mientras responde se ve «Avelino está escribiendo…» y no se puede
          enviar otro mensaje.

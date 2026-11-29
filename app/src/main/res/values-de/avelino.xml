@@ -1,7 +1,5 @@
 <resources>
     <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
-    <string name="avelino_entry_title">Du weißt nicht, wen du anrufen sollst?</string>
-    <string name="avelino_entry_text">Erzähl Avelino von dem Problem, gern mit Fotos, und er empfiehlt dir Fachkräfte in der Nähe deines Zuhauses.</string>
     <string name="avelino_entry_action">Mit Avelino sprechen</string>
     <string name="avelino_entry_no_home_text">Avelino empfiehlt Fachkräfte in der Nähe deines Zuhauses. Um mit ihm zu sprechen, gib zuerst an, wo du wohnst.</string>
     <string name="avelino_entry_no_home_action">Mein Zuhause angeben</string>
