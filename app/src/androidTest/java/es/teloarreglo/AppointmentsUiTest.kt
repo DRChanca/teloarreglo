@@ -247,7 +247,7 @@ class AppointmentsUiTest {
         waitForTag("appointment_card")
         compose.onNodeWithTag("appointment_card").performClick()
         waitForTag("appointment_fold_a1")
-        compose.onNodeWithTag("appointment_fold_phase_a1").assertTextEquals(resources.getString(R.string.appointment_phase_requested))
+        compose.onNodeWithTag("appointment_fold_phase_a1", useUnmergedTree = true).assertTextEquals(resources.getString(R.string.appointment_phase_requested))
         compose.onAllNodesWithTag("appointment_a1").assertCountEquals(0)
         compose.onAllNodesWithTag("appointment_a2").assertCountEquals(0)
         compose.onNodeWithTag("appointment_fold_a2").performScrollTo().performClick()
@@ -283,13 +283,15 @@ class AppointmentsUiTest {
         compose.setContent {
             key(visit) { AppointmentsPanel(fake, "client", conversation, rememberCoroutineScope(), noPin, bannerPulse = pulse) }
         }
-        waitForTag("appointment_card_news")
-        compose.onNodeWithTag("appointment_card_news").assertTextEquals(resources.getString(R.string.appointment_banner_news))
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("appointment_card_news", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("appointment_card_news", useUnmergedTree = true)
+            .assertTextEquals(resources.getString(R.string.appointment_banner_news))
         visit = 2
-        waitForTag("appointment_card")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("appointment_card").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        Thread.sleep(500)
-        compose.onAllNodesWithTag("appointment_card_news").assertCountEquals(0)
+        compose.onAllNodesWithTag("appointment_card_news", useUnmergedTree = true).assertCountEquals(0)
     }
 
     private fun seeded() = FakeAppointments().apply {
