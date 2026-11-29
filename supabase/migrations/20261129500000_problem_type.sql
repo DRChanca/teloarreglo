@@ -49,14 +49,16 @@ revoke all on function private.problem_types() from public, anon, authenticated;
 
 -- 2. Column -------------------------------------------------------------------------------------------------------
 alter table public.appointments add column problem_type text
-    constraint appointments_problem_type_check check (problem_type is null or problem_type = any(private.problem_types()));
+    constraint appointments_problem_type_check
+    check (problem_type is null or problem_type = any(private.problem_types()));
 -- Readable by the participants like the problem text (request_appointment already returns it).
 grant select (problem_type) on public.appointments to authenticated;
 
 -- 3. Request with an optional type --------------------------------------------------------------------------------
 -- Same body as 20261125000100_work_zone_informs.sql plus the type. The old 8-argument signature is dropped so that
 -- PostgREST resolves both calls (with and without p_problem_type) to this one.
-drop function public.request_appointment(uuid, uuid, text, timestamptz, timestamptz, text, double precision, double precision);
+drop function public.request_appointment(uuid, uuid, text, timestamptz, timestamptz, text,
+    double precision, double precision);
 create function public.request_appointment(
     p_conversation_id uuid, p_request_id uuid, p_problem text,
     p_start timestamptz, p_end timestamptz, p_address text,

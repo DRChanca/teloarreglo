@@ -73,7 +73,7 @@ insert into public.appointments(id, conversation_id, profile_id, client_id, prof
     problem_type, requested_start, requested_end, address, latitude, longitude, version, stage,
     started_at, done_at, reminder_due_at, close_due_at, completed_at, completion)
 select ('30000000-0000-0000-0000-0000001040' || k)::uuid, c.id, c.profile_id, c.client_id, c.professional_id,
-       ('30000000-0000-0000-0000-0000001041' || k)::uuid, 'Trabajo pasado', t, '2026-10-03 10:00+02', '2026-10-03 11:00+02',
+       ('31000000-0000-0000-0000-0000001040' || k)::uuid, 'Trabajo pasado', t, '2026-10-03 10:00+02', '2026-10-03 11:00+02',
        'Calle Prueba 1', 43.05, -5.95, 5, s, '2026-10-03 10:00+02', '2026-10-03 11:00+02', '2026-10-04 11:00+02',
        '2026-10-05 11:00+02', case when s = 'completed' then timestamptz '2026-10-03 13:00+02' end,
        case when s = 'completed' then 'client_confirmed' end
@@ -92,7 +92,7 @@ insert into public.incidents(appointment_id, opened_by, request_id, kind, descri
 select throws_ok($$insert into public.appointments(id, conversation_id, profile_id, client_id, professional_id, request_id,
     problem, problem_type, requested_start, requested_end, address, latitude, longitude)
   select '30000000-0000-0000-0000-0000001040ff', id, profile_id, client_id, professional_id,
-    '30000000-0000-0000-0000-0000001041ff', 'x', 'plumbing.other', '2030-02-01 10:00Z', '2030-02-01 11:00Z', 'c', 43.05, -5.95
+    '31000000-0000-0000-0000-0000001040ff', 'x', 'plumbing.other', '2030-02-01 10:00Z', '2030-02-01 11:00Z', 'c', 43.05, -5.95
   from public.conversations where id = '20000000-0000-0000-0000-000000104002'$$,
  '23514', null, 'the column only admits catalogue codes');
 

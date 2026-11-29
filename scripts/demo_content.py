@@ -172,7 +172,7 @@ SCENARIOS = {
              scope="Sustitución de seis lamas de tarima y sellado del perímetro junto a la terraza", minutes=180, cents=18000,
              thanks="No se nota cuáles son las nuevas. Muchas gracias.",
              reply="Ventila bien unos días. Un saludo."),
-        dict(problem="Cocina con puertas descolgadas", problem_type="carpentry.doors",
+        dict(problem="Cocina con puertas descolgadas", problem_type="carpentry.furniture",
              open="Buenos días. Tres puertas de los muebles de cocina están descolgadas y una bisagra se ha roto.",
              ask="¿Son bisagras de cazoleta? Si me mandas foto, llevo las piezas.",
              detail="Sí, de cazoleta. Te mando foto ahora.",

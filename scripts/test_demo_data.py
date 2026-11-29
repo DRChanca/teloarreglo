@@ -112,7 +112,7 @@ class ProblemTypes(unittest.TestCase):
                 s = stars.get(p["profile_id"], [])
                 base = adjusted_rating(round(sum(s) / len(s), 2) if s else None, len(s))
                 score = base + 0.2 * min(experience.get((p["profile_id"], problem_type), 0), 3)
-                ranked.append((base, round(score, 2), p["name"]))
+                ranked.append((round(base, 2), round(score, 2), p["name"]))
             reversals += [(problem_type, a[2], b[2]) for a in ranked for b in ranked if a[0] > b[0] and b[1] > a[1]]
         self.assertTrue(reversals, "the demo should show experience changing the recommendation order")
 

@@ -100,7 +100,6 @@ class AppointmentContract(unittest.TestCase):
         code, public = api.request(f"/rest/v1/approved_profiles?profile_id=eq.{profile_id}", method="GET")
         self.assertNotIn("Calle Ficticia", json.dumps(public))
 
-
     def test_request_with_problem_type_and_recommendation_facts(self):
         # #104: optional p_problem_type from the catalogue, of one of the profile trades; facts for the service role.
         # Runs after the test above (alphabetical order), which counts the client's appointment events.
