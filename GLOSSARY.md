@@ -145,6 +145,17 @@ Distancia en línea recta redondeada hacia arriba a múltiplos de 500 m; nunca l
 exacta.
 _Evitar_: distancia exacta, kilómetros
 
+**Avelino**:
+Consultor de la app con el que el cliente habla de su problema, con texto y
+fotos; le recomienda profesionales de la búsqueda y le prepara la solicitud de
+cita, que siempre envía el cliente.
+_Evitar_: Asistente (reservado al del profesional), bot, chat de IA
+
+**Experiencia en el problema**:
+Citas realizadas por un profesional para problemas del mismo tipo; Avelino la
+pondera junto con la valoración al recomendar.
+_Evitar_: experiencia (a secas), años de oficio
+
 ## Perfil
 
 **Valoración**:
