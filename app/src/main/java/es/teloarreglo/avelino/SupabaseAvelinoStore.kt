@@ -20,7 +20,13 @@ class SupabaseAvelinoStore(private val client: SupabaseClient) : AvelinoStore {
     override suspend fun rpc(name: String): String = mapped { client.postgrest.rpc(name).data }
 
     override suspend fun upload(path: String, bytes: ByteArray, contentType: String) {
-        mapped { bucket.upload(path, bytes) { this.contentType = ContentType.parse(contentType); upsert = false } }
+        try {
+            mapped { bucket.upload(path, bytes) { this.contentType = ContentType.parse(contentType); upsert = false } }
+        } catch (e: AvelinoException) {
+            // A lost response after a stored upload: the same path is already there, as in the chat's attachments.
+            val text = ((e.cause as? RestException)?.let { it.error + " " + it.description.orEmpty() } ?: "").lowercase()
+            if ("already exists" !in text && "duplicate" !in text) throw e
+        }
     }
 
     override suspend fun signedUrl(path: String): String = mapped { bucket.createSignedUrl(path, 10.minutes) }

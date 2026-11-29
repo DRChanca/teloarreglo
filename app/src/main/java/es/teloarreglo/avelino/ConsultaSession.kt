@@ -2,7 +2,6 @@ package es.teloarreglo.avelino
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,14 +43,16 @@ data class SendingMessage(val text: String, val photoCount: Int)
 sealed interface ConsultaNotice {
     /** Another turn was in progress; the Consulta was reloaded and the message is still in the composer. */
     data object Busy : ConsultaNotice
-    /** The Consulta the screen held was closed or replaced; it was reloaded. */
+    /** The Consulta the screen held was closed; it was reloaded. */
     data object Closed : ConsultaNotice
+    /** Another Consulta was open (another device); it was loaded. */
+    data object OtherOpen : ConsultaNotice
     data object HomeRequired : ConsultaNotice
     data object PhotoLimit : ConsultaNotice
     data object PhotoUnsupported : ConsultaNotice
     data object Rejected : ConsultaNotice
     data object Access : ConsultaNotice
-    /** Not sent; «Reintentar» sends it again. [offline]: no connection rather than a server error. */
+    /** Not done; «Reintentar» ([ConsultaSession.retry]) does it again. [offline]: no connection rather than a server error. */
     data class SendFailed(val offline: Boolean) : ConsultaNotice
     data object LoadFailed : ConsultaNotice
 }
@@ -103,13 +104,18 @@ private fun AvelinoTurn.toTurn() = ConsultaTurn(seq, clientText, photoPaths, rep
 class ConsultaSession(
     private val avelino: Avelino,
     private val scope: CoroutineScope,
+    /** Id for a new Consulta. */
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /** Name of each photo in storage, kept across retries. */
+    private val photoId: () -> String = { UUID.randomUUID().toString() },
 ) {
     private val mutable = MutableStateFlow(ConsultaState())
     val state: StateFlow<ConsultaState> = mutable.asStateFlow()
-    private var turnJob: Job? = null
+    /** What «Reintentar» repeats: the last action that failed for lack of connection or a server error. */
+    private var lastAction: (() -> Unit)? = null
 
     fun load() {
+        lastAction = ::load
         mutable.update { it.copy(loading = true, notice = it.notice.takeUnless { n -> n == ConsultaNotice.LoadFailed }) }
         scope.launch {
             try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) {
@@ -135,10 +141,13 @@ class ConsultaSession(
                 remainingToday = q?.remaining ?: s.remainingToday,
                 resetsAt = q?.resetsAtInstant ?: s.resetsAt,
                 // Photos uploaded for another Consulta must be uploaded again.
-                photos = if (open?.id == s.consultationId && open != null || open == null && s.newId != null) s.photos
-                    else s.photos.map { ComposerPhoto(it.id, it.jpeg) })
+                photos = if (uploadsStillValid(open, s)) s.photos else s.photos.map { ComposerPhoto(photoId(), it.jpeg) })
         }
     }
+
+    /** Uploaded photos belong to the Consulta the screen held (or to the new id while none is open). */
+    private fun uploadsStillValid(open: AvelinoConsultation?, s: ConsultaState): Boolean =
+        if (open == null) s.consultationId == null else open.id == s.consultationId
 
     fun edit(text: String) = mutable.update { it.copy(draft = text.take(AVELINO_MAX_TEXT)) }
 
@@ -150,7 +159,7 @@ class ConsultaSession(
             val jpeg = try { prepare() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
             mutable.update {
                 if (jpeg == null) it.copy(preparingPhotos = it.preparingPhotos - 1, notice = ConsultaNotice.PhotoUnsupported)
-                else it.copy(preparingPhotos = it.preparingPhotos - 1, photos = it.photos + ComposerPhoto(newId(), jpeg))
+                else it.copy(preparingPhotos = it.preparingPhotos - 1, photos = it.photos + ComposerPhoto(photoId(), jpeg))
             }
         }
     }
@@ -159,18 +168,22 @@ class ConsultaSession(
 
     fun dismissNotice() = mutable.update { it.copy(notice = null) }
 
+    /** «Reintentar»: repeats the failed load, message, button or «Nueva consulta». */
+    fun retry() { lastAction?.invoke() }
+
     /** Sends the composer: photos first (to the open Consulta, or to a new id), then the message. */
     fun send() {
         val start = state.value
         if (!start.canSend) return
         val text = start.draft.trim()
+        lastAction = ::send
         mutable.update { it.copy(waiting = true, sending = SendingMessage(text, it.photos.size), draft = "", notice = null) }
-        turnJob = scope.launch {
+        scope.launch {
             try {
                 val id = start.consultationId ?: start.newId ?: newId().also { id -> mutable.update { it.copy(newId = id) } }
                 val paths = mutableListOf<String>()
                 for (photo in start.photos) {
-                    val path = photo.path ?: avelino.uploadPhoto(id, photo.jpeg).also { uploaded ->
+                    val path = photo.path ?: avelino.uploadPhoto(id, photo.id, photo.jpeg).also { uploaded ->
                         mutable.update { s -> s.copy(photos = s.photos.map { if (it.id == photo.id) ComposerPhoto(it.id, it.jpeg, uploaded) else it }) }
                     }
                     paths += path
@@ -186,8 +199,9 @@ class ConsultaSession(
     /** A button of the thread (choose, date, «Ninguno me convence»); works also with the daily limit or a full Consulta. */
     fun act(input: AvelinoInput, clientText: String? = null) {
         if (state.value.waiting || state.value.loading) return
+        lastAction = { act(input, clientText) }
         mutable.update { it.copy(waiting = true, notice = null) }
-        turnJob = scope.launch {
+        scope.launch {
             try { replied(avelino.send(state.value.consultationId, input), clientText, emptyList()) }
             catch (e: CancellationException) { throw e } catch (e: Exception) { failed(e, restoreDraft = null) }
         }
@@ -196,11 +210,14 @@ class ConsultaSession(
     /** «Nueva consulta», after the confirmation: closes the open one and starts empty. */
     fun startNew() {
         if (state.value.waiting) return
+        lastAction = ::startNew
         mutable.update { it.copy(loading = true, notice = null) }
         scope.launch {
             try {
                 avelino.close()
-                mutable.update { ConsultaState(loading = false, remainingToday = it.remainingToday, resetsAt = it.resetsAt, draft = it.draft) }
+                // What the client was writing stays; photos uploaded for the closed Consulta are uploaded again.
+                mutable.update { ConsultaState(loading = false, remainingToday = it.remainingToday, resetsAt = it.resetsAt,
+                    draft = it.draft, photos = it.photos.map { p -> ComposerPhoto(photoId(), p.jpeg) }) }
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 mutable.update { it.copy(loading = false, notice = ConsultaNotice.SendFailed(offline = (e as? AvelinoException)?.failure == AvelinoFailure.NETWORK)) }
             }
@@ -231,6 +248,10 @@ class ConsultaSession(
                     remainingToday = limit?.remaining ?: s.remainingToday, resetsAt = limit?.resetsAt ?: s.resetsAt)
                 AvelinoFailure.BUSY -> back.copy(notice = ConsultaNotice.Busy)
                 AvelinoFailure.CLOSED -> back.copy(notice = ConsultaNotice.Closed)
+                AvelinoFailure.OTHER_OPEN -> back.copy(notice = ConsultaNotice.OtherOpen)
+                // A new name for each photo, so they are uploaded again and not taken as reused.
+                AvelinoFailure.PHOTO_REJECTED -> back.copy(notice = ConsultaNotice.Rejected,
+                    photos = s.photos.map { ComposerPhoto(photoId(), it.jpeg) })
                 AvelinoFailure.HOME_REQUIRED -> back.copy(notice = ConsultaNotice.HomeRequired)
                 AvelinoFailure.PHOTO_LIMIT -> back.copy(notice = ConsultaNotice.PhotoLimit)
                 AvelinoFailure.REJECTED -> back.copy(notice = ConsultaNotice.Rejected)
@@ -240,7 +261,8 @@ class ConsultaSession(
             }
         }
         // The server knows better: another turn, another Consulta or the photos already stored.
-        if (failure == AvelinoFailure.BUSY || failure == AvelinoFailure.CLOSED || failure == AvelinoFailure.PHOTO_LIMIT) {
+        if (failure == AvelinoFailure.BUSY || failure == AvelinoFailure.CLOSED || failure == AvelinoFailure.OTHER_OPEN ||
+            failure == AvelinoFailure.PHOTO_LIMIT) {
             runCatching { reload() }.onFailure { if (it is CancellationException) throw it }
         }
     }

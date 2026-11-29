@@ -33,6 +33,7 @@
     <string name="avelino_offline">Senden nicht möglich. Prüfe die Verbindung; deine Nachricht ist noch da.</string>
     <string name="avelino_error">Avelino ist gerade nicht verfügbar. Deine Nachricht ist noch da; versuch es erneut.</string>
     <string name="avelino_closed">Diese Beratung wurde geschlossen. Deine Nachricht ist noch da, um eine neue zu beginnen.</string>
+    <string name="avelino_other_open">Du hattest eine andere Beratung offen, sie wird jetzt hier angezeigt. Deine Nachricht steht noch im Feld.</string>
     <string name="avelino_home_required">Avelino muss wissen, wo du wohnst.</string>
     <string name="avelino_photo_limit">Diese Beratung hat bereits 3 Fotos.</string>
     <string name="avelino_photo_unsupported">Nur JPEG- oder PNG-Fotos können hinzugefügt werden. Wähle ein anderes.</string>

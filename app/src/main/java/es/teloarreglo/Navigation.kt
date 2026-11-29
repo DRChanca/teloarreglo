@@ -38,6 +38,15 @@ data class Session(
     val hasHome: Boolean = true,
 )
 
+/** What «Hablar con Avelino» can do for this person (#108); the entry card and [Navigation.talkToAvelino] agree. */
+enum class AvelinoEntry { READY, NO_HOME, SIGNED_OUT }
+
+fun avelinoEntry(session: Session): AvelinoEntry = when {
+    !session.connected -> AvelinoEntry.SIGNED_OUT
+    !session.hasHome -> AvelinoEntry.NO_HOME
+    else -> AvelinoEntry.READY
+}
+
 /**
  * Navigation of the main activity (#46): the selected tab and the subscreen open inside it.
  * Saved across recreation; no navigation library.
@@ -67,10 +76,10 @@ data class Navigation(
     fun openConversation(conversation: Conversation) =
         copy(tab = Tab.CHATS, contactProfile = null, conversation = conversation)
     /** «Hablar con Avelino»: visitors sign in first; without a home the home is asked for and Avelino does not open. */
-    fun talkToAvelino(session: Session): Navigation = when {
-        !session.connected -> Navigation(Tab.ACCOUNT)
-        !session.hasHome -> Navigation(Tab.HOME).editHome()
-        else -> Navigation(Tab.HOME, avelino = true)
+    fun talkToAvelino(session: Session): Navigation = when (avelinoEntry(session)) {
+        AvelinoEntry.SIGNED_OUT -> Navigation(Tab.ACCOUNT)
+        AvelinoEntry.NO_HOME -> Navigation(Tab.HOME).editHome()
+        AvelinoEntry.READY -> Navigation(Tab.HOME, avelino = true)
     }
     fun editProfile() = copy(profileEditor = true)
     fun editHome() = copy(editingHome = true)

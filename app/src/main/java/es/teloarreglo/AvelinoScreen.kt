@@ -47,9 +47,6 @@ import es.teloarreglo.avelino.ConsultaTurn
 import es.teloarreglo.chat.AVELINO_PHOTO_MAX_SIDE
 import es.teloarreglo.chat.preparePhoto
 
-/** What «Hablar con Avelino» can do for this person (#108). */
-enum class AvelinoEntry { READY, NO_HOME, SIGNED_OUT }
-
 /**
  * Card at the top of the search list, under the trade chips (#101, variant A). Without a home it asks for it and
  * Avelino does not open; without a session it says to sign in.
@@ -139,9 +136,7 @@ fun AvelinoScreen(
                 }
                 if (!state.waiting) item(key = "exits") { ConsultaExits(state, onOpenSearch, onNew = { confirmingNew = true }) }
             }
-            ConsultaNoticeLine(state.notice, onRetry = {
-                if (state.notice == ConsultaNotice.LoadFailed) session.load() else session.send()
-            }, onSetHome = onSetHome, onDismiss = session::dismissNotice)
+            ConsultaNoticeLine(state.notice, onRetry = session::retry, onSetHome = onSetHome, onDismiss = session::dismissNotice)
             if (!state.full) ConsultaComposer(state, session, onPickPhoto = {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             })
@@ -218,11 +213,11 @@ private fun ConsultaExits(state: ConsultaState, onOpenSearch: (String?) -> Unit,
                 Button(onClick = onNew, modifier = Modifier.testTag("avelino_full_new")) { Text(stringResource(R.string.avelino_new)) }
             }
             state.dailyLimitReached -> {
-                val when_ = state.resetsAt?.let {
+                val resumesAt = state.resetsAt?.let {
                     DateUtils.formatDateTime(context, it.toEpochMilli(),
                         DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
                 } ?: ""
-                NoticeCard(stringResource(R.string.avelino_limit_title), stringResource(R.string.avelino_limit_text, when_),
+                NoticeCard(stringResource(R.string.avelino_limit_title), stringResource(R.string.avelino_limit_text, resumesAt),
                     "avelino_daily_limit") { search(false) }
             }
             state.offersSearch -> search(true)
@@ -247,6 +242,7 @@ private fun ConsultaNoticeLine(notice: ConsultaNotice?, onRetry: () -> Unit, onS
     val text = when (notice) {
         ConsultaNotice.Busy -> R.string.avelino_busy
         ConsultaNotice.Closed -> R.string.avelino_closed
+        ConsultaNotice.OtherOpen -> R.string.avelino_other_open
         ConsultaNotice.HomeRequired -> R.string.avelino_home_required
         ConsultaNotice.PhotoLimit -> R.string.avelino_photo_limit
         ConsultaNotice.PhotoUnsupported -> R.string.avelino_photo_unsupported
@@ -297,11 +293,17 @@ private fun ColumnScope.ConsultaComposer(state: ConsultaState, session: Consulta
 
 @Composable
 private fun ComposerThumb(photo: ComposerPhoto, number: Int, enabled: Boolean, onRemove: () -> Unit) {
-    val bitmap = remember(photo.id) { BitmapFactory.decodeByteArray(photo.jpeg, 0, photo.jpeg.size)?.asImageBitmap() }
+    // Decoded small and off the main thread: up to three 1568 px photos would stutter the composer.
+    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, photo.jpeg) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            BitmapFactory.decodeByteArray(photo.jpeg, 0, photo.jpeg.size, BitmapFactory.Options().apply { inSampleSize = 8 })
+                ?.asImageBitmap()
+        }
+    }
     val description = stringResource(R.string.avelino_photo_attached, number)
     val removeLabel = stringResource(R.string.avelino_remove_photo, number)
     Box(Modifier.size(72.dp).semantics { contentDescription = description }.testTag("avelino_photo_$number")) {
-        if (bitmap != null) Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         // 48 dp so the remove button is easy to hit (#101).
         FilledTonalIconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.align(Alignment.TopEnd).size(48.dp)
             .semantics { contentDescription = removeLabel }.testTag("avelino_remove_photo_$number")) {

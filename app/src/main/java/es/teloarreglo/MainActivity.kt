@@ -188,12 +188,13 @@ class MainActivity : AppCompatActivity() {
                     home = home, askIfAway = { homeSession?.askIfAway(it) == true },
                     onChangeHome = { nav = nav.editHome() })
             }
-            val screen = nav.screen(Session(
+            val session = Session(
                 connected = connectedUser != null && app.chat != null && app.notices != null,
                 mustGiveName = mustGiveName, mustGiveHome = mustGiveHome, mustGivePhone = mustGivePhone,
                 emailLinkPending = emailLinkPending,
                 hasHome = home != null,
-            ))
+            )
+            val screen = nav.screen(session)
             // Back from a tab goes Home; at Home it leaves the app. Mandatory steps keep the system default.
             val mandatory = screen == MainScreen.NAME_STEP || screen == MainScreen.HOME_STEP || screen == MainScreen.PHONE_STEP
             BackHandler(enabled = !mandatory && nav.back() != null) { nav.back()?.let { nav = it } }
@@ -290,15 +291,7 @@ class MainActivity : AppCompatActivity() {
                             showMap = app.searchPreferences.showMap,
                             proximitySource = proximitySource,
                             avelinoSlot = app.avelino?.let { {
-                                val entry = when {
-                                    connectedUser == null -> AvelinoEntry.SIGNED_OUT
-                                    home == null -> AvelinoEntry.NO_HOME
-                                    else -> AvelinoEntry.READY
-                                }
-                                AvelinoEntryCard(entry) {
-                                    nav = nav.talkToAvelino(Session(connected = connectedUser != null && app.chat != null &&
-                                        app.notices != null, hasHome = home != null))
-                                }
+                                AvelinoEntryCard(avelinoEntry(session)) { nav = nav.talkToAvelino(session) }
                             } })
                     }
                 }

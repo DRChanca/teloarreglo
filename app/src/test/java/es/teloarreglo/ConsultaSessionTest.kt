@@ -15,17 +15,24 @@ class ConsultaSessionTest {
         var quota = AvelinoQuota(0, 20, 20, "2026-11-29T23:00:00Z")
         val calls = mutableListOf<String>()
         val replies = ArrayDeque<suspend (String?, AvelinoInput) -> AvelinoReply>()
-        var uploadFails = false
+        var uploadFails = 0
+        var closeFails = false
+        val photoIds = mutableListOf<String>()
         override suspend fun send(consultationId: String?, input: AvelinoInput): AvelinoReply {
             calls += "send $consultationId $input"
             return replies.removeFirst()(consultationId, input)
         }
         override suspend fun consultation(): AvelinoConsultation? { calls += "consultation"; return open }
         override suspend fun quota(): AvelinoQuota = quota
-        override suspend fun close() { calls += "close"; open = null }
+        override suspend fun close() {
+            calls += "close"
+            if (closeFails) { closeFails = false; throw AvelinoException(AvelinoFailure.NETWORK) }
+            open = null
+        }
         override suspend fun photoUrl(path: String) = "https://signed/$path"
-        override suspend fun uploadPhoto(consultationId: String, jpeg: ByteArray): String {
-            if (uploadFails) throw AvelinoException(AvelinoFailure.NETWORK)
+        override suspend fun uploadPhoto(consultationId: String, photoId: String, jpeg: ByteArray): String {
+            photoIds += photoId
+            if (uploadFails > 0) { uploadFails--; throw AvelinoException(AvelinoFailure.NETWORK) }
             val path = "u1/$consultationId/${jpeg.first()}.jpg"
             calls += "upload $path"
             return path
@@ -263,5 +270,73 @@ class ConsultaSessionTest {
         assertEquals(listOf(pro), state.turns.first().recommended)
         assertEquals(listOf("pro-1"), state.turns.last().request!!.profileIds)
         assertEquals("plumbing", state.searchTrade)
+    }
+
+    @Test fun aPhotoKeepsItsNameOnEveryAttemptSoItIsNeverStoredTwice() = runTest {
+        val avelino = FakeAvelino().apply { uploadFails = 1 }
+        avelino.replies += { id, _ -> reply(id = id!!) }
+        val session = session(avelino)
+        session.attach { byteArrayOf(4) }
+        advanceUntilIdle()
+        session.send()
+        advanceUntilIdle()
+        assertEquals(ConsultaNotice.SendFailed(offline = true), session.state.value.notice)
+        session.retry()
+        advanceUntilIdle()
+        assertEquals(2, avelino.photoIds.size)
+        assertEquals(1, avelino.photoIds.toSet().size)
+        assertEquals(1, session.state.value.turns.size)
+    }
+
+    @Test fun retryingAfterAFailedNewConsultaClosesAgainInsteadOfSendingTheMessage() = runTest {
+        val avelino = FakeAvelino().apply { closeFails = true
+            open = AvelinoConsultation("k1", null, 10, 3, listOf(AvelinoTurn(1, "Hola", emptyList(), "Dime", AvelinoPhase.ACLARANDO))) }
+        val session = session(avelino)
+        session.edit("Borrador")
+        session.attach { byteArrayOf(3) }
+        advanceUntilIdle()
+        session.startNew()
+        advanceUntilIdle()
+        assertEquals(ConsultaNotice.SendFailed(offline = true), session.state.value.notice)
+        session.retry()
+        advanceUntilIdle()
+        assertEquals(2, avelino.calls.count { it == "close" })
+        assertTrue(avelino.calls.none { it.startsWith("send") })
+        with(session.state.value) {
+            assertTrue(turns.isEmpty())
+            assertEquals("Borrador", draft)
+            assertEquals(1, photos.size)
+        }
+    }
+
+    @Test fun aRejectedPhotoIsUploadedAgainUnderANewName() = runTest {
+        val avelino = FakeAvelino()
+        avelino.replies += { _, _ -> throw AvelinoException(AvelinoFailure.PHOTO_REJECTED) }
+        avelino.replies += { id, _ -> reply(id = id!!) }
+        val session = session(avelino)
+        session.attach { byteArrayOf(6) }
+        advanceUntilIdle()
+        session.send()
+        advanceUntilIdle()
+        assertEquals(ConsultaNotice.Rejected, session.state.value.notice)
+        session.send()
+        advanceUntilIdle()
+        assertEquals(2, avelino.photoIds.toSet().size)
+    }
+
+    @Test fun anotherOpenConsultaIsLoadedAndSaidSo() = runTest {
+        val avelino = FakeAvelino()
+        avelino.replies += { _, _ ->
+            avelino.open = AvelinoConsultation("k7", null, 19, 3, emptyList())
+            throw AvelinoException(AvelinoFailure.OTHER_OPEN)
+        }
+        val session = session(avelino)
+        session.attach { byteArrayOf(2) }
+        advanceUntilIdle()
+        session.send()
+        advanceUntilIdle()
+        assertEquals(ConsultaNotice.OtherOpen, session.state.value.notice)
+        assertEquals("k7", session.state.value.consultationId)
+        assertNull(session.state.value.photos.single().path)
     }
 }

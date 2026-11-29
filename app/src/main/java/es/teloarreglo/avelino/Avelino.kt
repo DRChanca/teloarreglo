@@ -118,10 +118,14 @@ internal fun AvelinoInput.toJson(): JsonObject = buildJsonObject {
 /**
  * ACCESS: no session. HOME_REQUIRED: the account has no home. DAILY_LIMIT and CONSULTATION_FULL: 429 with [AvelinoLimit]
  * (choosing, the date and sending still work). BUSY: another turn is in progress (reload the Consulta). CLOSED: the
- * Consulta the app holds is no longer the open one (closed, prompt changed or another one open): reload.
- * PHOTO_LIMIT: 3 photos already in the Consulta. REJECTED: the server refused the input (out of phase, invalid).
+ * Consulta the app holds was closed (or the prompt changed): reload. OTHER_OPEN: another Consulta is open: reload.
+ * PHOTO_LIMIT: 3 photos already in the Consulta. PHOTO_REJECTED: a photo is invalid or was already used: upload it
+ * again under a new name. REJECTED: the server refused the input (out of phase, invalid).
  */
-enum class AvelinoFailure { ACCESS, HOME_REQUIRED, DAILY_LIMIT, CONSULTATION_FULL, BUSY, CLOSED, PHOTO_LIMIT, REJECTED, NETWORK, SERVICE }
+enum class AvelinoFailure {
+    ACCESS, HOME_REQUIRED, DAILY_LIMIT, CONSULTATION_FULL, BUSY, CLOSED, OTHER_OPEN, PHOTO_LIMIT, PHOTO_REJECTED, REJECTED,
+    NETWORK, SERVICE,
+}
 
 /** What is left when a message hits a limit; [resetsAt] is when the client can write again today's messages. */
 data class AvelinoLimit(
@@ -149,9 +153,10 @@ internal fun avelinoFailure(status: Int, body: String): AvelinoException {
         "avelino_consultation_full" -> AvelinoFailure.CONSULTATION_FULL
         "avelino_busy" -> AvelinoFailure.BUSY
         "home_required" -> AvelinoFailure.HOME_REQUIRED
-        "avelino_consultation_closed", "avelino_prompt_changed", "avelino_consultation_open",
-        "avelino_consultation_required" -> AvelinoFailure.CLOSED
+        "avelino_consultation_closed", "avelino_prompt_changed", "avelino_consultation_required" -> AvelinoFailure.CLOSED
+        "avelino_consultation_open" -> AvelinoFailure.OTHER_OPEN
         "avelino_photo_limit" -> AvelinoFailure.PHOTO_LIMIT
+        "avelino_photo_reused", "invalid_photo" -> AvelinoFailure.PHOTO_REJECTED
         else -> when (status) {
             401, 403 -> AvelinoFailure.ACCESS
             400 -> AvelinoFailure.REJECTED
@@ -208,8 +213,11 @@ interface Avelino {
     suspend fun quota(): AvelinoQuota
     /** «Nueva consulta»: closes the open one; the next message opens another. */
     suspend fun close()
-    /** Uploads a prepared JPEG for the Consulta [consultationId] and returns its storage path (sent with the message). */
-    suspend fun uploadPhoto(consultationId: String, jpeg: ByteArray): String
+    /**
+     * Uploads a prepared JPEG for the Consulta [consultationId] under the name [photoId] and returns its storage path
+     * (sent with the message). The same id always gives the same path, so a retry never stores a second copy.
+     */
+    suspend fun uploadPhoto(consultationId: String, photoId: String, jpeg: ByteArray): String
     /** A short signed URL to show a photo of the Consulta. */
     suspend fun photoUrl(path: String): String
 }
@@ -219,6 +227,7 @@ interface AvelinoStore {
     suspend fun userId(): String?
     /** Raw JSON result of a parameterless RPC. */
     suspend fun rpc(name: String): String
+    /** Never overwrites; an object already stored at [path] (a lost response) counts as uploaded. */
     suspend fun upload(path: String, bytes: ByteArray, contentType: String)
     suspend fun signedUrl(path: String): String
 }
@@ -232,7 +241,6 @@ class HttpAvelino(
     private val http: HttpClient,
     private val token: suspend () -> String?,
     private val store: AvelinoStore? = null,
-    private val newId: () -> String = { java.util.UUID.randomUUID().toString() },
 ) : Avelino {
     private fun store() = store ?: throw AvelinoException(AvelinoFailure.SERVICE)
 
@@ -241,9 +249,9 @@ class HttpAvelino(
     override suspend fun close() { store().rpc("close_avelino_consultation") }
     override suspend fun photoUrl(path: String): String = store().signedUrl(path)
 
-    override suspend fun uploadPhoto(consultationId: String, jpeg: ByteArray): String {
+    override suspend fun uploadPhoto(consultationId: String, photoId: String, jpeg: ByteArray): String {
         val uid = store().userId() ?: throw AvelinoException(AvelinoFailure.ACCESS)
-        val path = "${uid.lowercase()}/${consultationId.lowercase()}/${newId().lowercase()}.jpg"
+        val path = "${uid.lowercase()}/${consultationId.lowercase()}/${photoId.lowercase()}.jpg"
         store().upload(path, jpeg, "image/jpeg")
         return path
     }

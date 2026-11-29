@@ -108,7 +108,9 @@ class AvelinoTest {
             HttpStatusCode.Conflict to "home_required" to AvelinoFailure.HOME_REQUIRED,
             HttpStatusCode.Conflict to "avelino_prompt_changed" to AvelinoFailure.CLOSED,
             HttpStatusCode.Conflict to "avelino_consultation_closed" to AvelinoFailure.CLOSED,
-            HttpStatusCode.Conflict to "avelino_consultation_open" to AvelinoFailure.CLOSED,
+            HttpStatusCode.Conflict to "avelino_consultation_open" to AvelinoFailure.OTHER_OPEN,
+            HttpStatusCode.BadRequest to "avelino_photo_reused" to AvelinoFailure.PHOTO_REJECTED,
+            HttpStatusCode.BadRequest to "invalid_photo" to AvelinoFailure.PHOTO_REJECTED,
             HttpStatusCode.Conflict to "avelino_consultation_required" to AvelinoFailure.CLOSED,
             HttpStatusCode.BadRequest to "avelino_photo_limit" to AvelinoFailure.PHOTO_LIMIT,
             HttpStatusCode.BadRequest to "action_not_allowed" to AvelinoFailure.REJECTED,
@@ -179,8 +181,8 @@ class AvelinoTest {
             override suspend fun signedUrl(path: String) = error("not used")
         }
         val client = HttpAvelino("https://a.example.org", "k", HttpClient(MockEngine { error("never") }), token = { "t" },
-            store = store, newId = { "F-9" })
-        assertEquals("u-1/k-1/f-9.jpg", client.uploadPhoto("K-1", ByteArray(3)))
+            store = store)
+        assertEquals("u-1/k-1/f-9.jpg", client.uploadPhoto("K-1", "F-9", ByteArray(3)))
         assertEquals(listOf(Triple("u-1/k-1/f-9.jpg", 3, "image/jpeg")), uploads)
     }
 

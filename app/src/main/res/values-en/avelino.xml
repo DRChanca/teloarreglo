@@ -33,6 +33,7 @@
     <string name="avelino_offline">Could not send. Check your connection; your message is still here.</string>
     <string name="avelino_error">Avelino is not available right now. Your message is still here; try again.</string>
     <string name="avelino_closed">This consultation has been closed. Your message is still here to start another one.</string>
+    <string name="avelino_other_open">You had another consultation open and now you see it here. Your message is still in the box.</string>
     <string name="avelino_home_required">Avelino needs to know where your home is.</string>
     <string name="avelino_photo_limit">This consultation already has 3 photos.</string>
     <string name="avelino_photo_unsupported">Only JPEG or PNG photos can be added. Choose another one.</string>
