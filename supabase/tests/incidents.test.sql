@@ -81,7 +81,7 @@ select is((select r->>'kind' || '/' || (r->>'performance') || '/' || (r->>'statu
 select is((select stage from public.appointments where id = (select started from ids)), 'started', 'the stage is kept');
 select is((select pending_cents || '/' || refunded_cents || '/' || delivered_cents from public.appointment_payments
  where appointment_id = (select started from ids)), '8500/0/0', 'no automatic refund or delivery');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select started from ids)), 1,
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select started from ids)), 1,
  'no movement besides the payment');
 select is(public.open_incident((select started from ids), '70000000-0000-0000-0000-000000260101', 'cancellation',
  'Ya no quiero seguir', true)->>'id', (select id::text from public.incidents where appointment_id = (select started from ids)),

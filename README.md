@@ -71,6 +71,14 @@ python3 scripts/contract_identity.py --environment pruebas
 Revisa el proyecto enlazado y el listado antes de confirmar el despliegue.
 No hay promoción a un proyecto de presentación: David prepara esa misma base
 para mostrarla. No hay despliegue automático ni seed.
+
+**Datos de demostración (#94):** `python3 scripts/demo_data.py` imprime el plan
+(cuentas para los 20 perfiles ficticios sin dueño, 12 clientes y tres meses de
+historial) sin conectarse; `--apply` lo escribe en el proyecto de la presentación
+solo tras teclear su host, y `--reset` borra únicamente lo que creó. Necesita
+`PRESENTATION_SUPABASE_SERVICE_ROLE_KEY` y `DEMO_PASSWORD` en `.env` (ver
+`.env.example`) y la migración `20261129400000_demo_data.sql` desplegada. El
+perfil 0 no se toca. Detalles: [docs/datos-demostracion.md](docs/datos-demostracion.md).
 **No ejecutar `db reset` contra datos preparados**, ni borrar usuarios para
 repetir la presentación. Contraseñas de base y tokens de despliegue se introducen
 en CLI/gestor de credenciales, nunca en app/Git.

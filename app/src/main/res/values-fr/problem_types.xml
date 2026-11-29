@@ -1,0 +1,28 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <!-- Tipos de problema (#104), con el mismo catálogo que private.problem_types(). -->
+    <string name="problem_type_plumbing_leak">Fuites et tuyauterie</string>
+    <string name="problem_type_plumbing_toilet">Chasses d\'eau et sanitaires</string>
+    <string name="problem_type_plumbing_water_heater">Chauffe-eau et eau chaude</string>
+    <string name="problem_type_plumbing_drain">Bouchons et évacuations</string>
+    <string name="problem_type_electrical_fault">Pannes et disjonctions du différentiel</string>
+    <string name="problem_type_electrical_lighting">Éclairage</string>
+    <string name="problem_type_electrical_panel">Tableau et installation</string>
+    <string name="problem_type_carpentry_doors">Portes et réglages</string>
+    <string name="problem_type_carpentry_furniture">Placards et meubles sur mesure</string>
+    <string name="problem_type_carpentry_wood_floor">Parquets</string>
+    <string name="problem_type_painting_rooms">Peinture de pièces</string>
+    <string name="problem_type_painting_damp">Humidité et taches</string>
+    <string name="problem_type_painting_textured_walls">Crépi et lissage</string>
+    <string name="problem_type_painting_varnish">Vernissage</string>
+    <string name="problem_type_masonry_bathroom">Rénovation de salle de bains</string>
+    <string name="problem_type_masonry_tiles">Carrelage</string>
+    <string name="problem_type_masonry_cracks">Fissures et murs</string>
+    <string name="problem_type_masonry_small_works">Petits travaux de maçonnerie</string>
+    <string name="problem_type_general_assembly">Montage et fixation</string>
+    <string name="problem_type_general_blinds">Volets roulants</string>
+    <string name="problem_type_general_sealing">Joints et robinetterie</string>
+    <string name="problem_type_cleaning_post_construction">Fin de chantier</string>
+    <string name="problem_type_cleaning_windows">Vitres et extérieurs</string>
+    <string name="problem_type_cleaning_deep">Grand nettoyage du logement</string>
+    <string name="problem_type_cleaning_upholstery">Tapisseries et tapis</string>
+</resources>

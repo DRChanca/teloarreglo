@@ -69,8 +69,8 @@ internal fun ChangeSection(
                     Text(stringResource(R.string.change_title, pending.version), style = MaterialTheme.typography.labelLarge)
                     ChangeComparison(pending, base, format)
                     pending.note?.let { Text(stringResource(R.string.change_note, it), style = MaterialTheme.typography.bodySmall) }
-                    Text(effectText(appointment.changeEffect(pending)), style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.testTag("change_effect"))
+                    Text(effectText(appointment.changeEffect(pending), client = !professional),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("change_effect"))
                 }
                 Text(stringResource(R.string.change_in_force), style = MaterialTheme.typography.bodySmall)
             }
@@ -171,8 +171,29 @@ private fun ChangeComparison(change: AppointmentChange, base: AppointmentProposa
     if (change.address != null) row(R.string.change_field_address, change.previousAddress.orEmpty(), change.address, "address")
 }
 
+/**
+ * The money effect; the client also reads the Protección it moves (#91). The professional, as everywhere else, sees
+ * only the work amount.
+ */
 @Composable
-private fun effectText(effect: ChangeEffect): String = when (effect) {
+private fun effectText(effect: ChangeEffect, client: Boolean): String {
+    val protection = when (effect) {
+        is ChangeEffect.PayDifference -> effect.protectionCents.takeIf { it > 0 }
+            ?.let { stringResource(R.string.change_effect_protection_pay, euros(it)) }
+        is ChangeEffect.Refund -> effect.protectionCents.takeIf { it > 0 }
+            ?.let { stringResource(R.string.change_effect_protection_refund, euros(it)) }
+        is ChangeEffect.NewPayment -> effect.protectionCents.takeIf { it > 0 }
+            ?.let { stringResource(R.string.change_effect_protection_pay, euros(it)) }
+        is ChangeEffect.ChooseMode -> effect.integratedProtectionCents.takeIf { it > 0 }
+            ?.let { stringResource(R.string.change_effect_protection_choose, euros(it)) }
+        else -> null
+    }
+    val work = workEffectText(effect)
+    return if (client && protection != null) "$work $protection" else work
+}
+
+@Composable
+private fun workEffectText(effect: ChangeEffect): String = when (effect) {
     ChangeEffect.None -> stringResource(R.string.change_effect_none)
     is ChangeEffect.PayDifference -> stringResource(R.string.change_effect_pay, euros(effect.cents))
     is ChangeEffect.Refund -> stringResource(R.string.change_effect_refund, euros(effect.cents))

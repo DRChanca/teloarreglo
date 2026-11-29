@@ -10,6 +10,32 @@ function clientWith(fetchImpl: typeof fetch) {
 }
 
 describe("Supabase adapter", () => {
+  it("resolves a warranty claim through its protected RPC with the amount in cents", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ status: "resolved" }),
+      { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = createSupabaseAdminApi("", "", clientWith(fetchMock as unknown as typeof fetch));
+    await api.resolveWarrantyClaim("w1", 5000, "Trabajo defectuoso");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new URL(url).pathname).toBe("/rest/v1/rpc/admin_resolve_warranty_claim");
+    expect(JSON.parse(init.body as string)).toEqual({ p_claim_id: "w1", p_amount_cents: 5000, p_reason: "Trabajo defectuoso" });
+  });
+
+  it("reads the revenue figures through the administrators-only RPC", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ mrr_cents: 7500 }),
+      { status: 200, headers: { "Content-Type": "application/json" } }));
+    const api = createSupabaseAdminApi("", "", clientWith(fetchMock as unknown as typeof fetch));
+    expect((await api.revenue()).mrr_cents).toBe(7500);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new URL(url).pathname).toBe("/rest/v1/rpc/admin_revenue");
+  });
+
+  it("maps an out-of-range warranty amount to its failure", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ code: "22023", message: "invalid_amount" }),
+      { status: 400, headers: { "Content-Type": "application/json" } }));
+    const api = createSupabaseAdminApi("", "", clientWith(fetchMock as unknown as typeof fetch));
+    await expect(api.resolveWarrantyClaim("w1", 9999, "X")).rejects.toEqual(new AdminError("invalid_amount"));
+  });
+
   it("sends the decision for the exact submission to the protected RPC", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ status: "rejected" }),
       { status: 200, headers: { "Content-Type": "application/json" } }));

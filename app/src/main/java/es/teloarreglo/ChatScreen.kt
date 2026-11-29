@@ -50,6 +50,8 @@ fun ChatRoute(
     attachments: ChatAttachments? = null,
     evidence: ChatEvidenceLink? = null,
     onBrowse: (() -> Unit)? = null,
+    /** Asistente of Pro Asistente (#92): «Borrador» for the professional; null hides it. */
+    assistant: es.teloarreglo.assistant.Assistant? = null,
 ) {
     var failed by remember(profileId) { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
@@ -63,7 +65,7 @@ fun ChatRoute(
             }
         }
     }
-    if (profileId == null) ChatScreen(chat, accountId, conversation, onOpened, onBack, appointmentsSlot, attachments, evidence, onBrowse)
+    if (profileId == null) ChatScreen(chat, accountId, conversation, onOpened, onBack, appointmentsSlot, attachments, evidence, onBrowse, assistant)
     else {
         BackHandler(onBack = onBack)
         Surface(Modifier.fillMaxSize()) {
@@ -92,6 +94,7 @@ fun ChatScreen(
     evidence: ChatEvidenceLink? = null,
     /** Opens the catalogue from an empty inbox (#47); null shows only the sentence. */
     onBrowse: (() -> Unit)? = null,
+    assistant: es.teloarreglo.assistant.Assistant? = null,
 ) {
     BackHandler(onBack = onBack)
     var selection by rememberSaveable(accountId, conversation?.id, stateSaver = MessageSelectionSaver) {
@@ -255,6 +258,7 @@ fun ChatScreen(
         val index = messages.indexOfFirst { it.id == currentMatch }
         if (index >= 0) list.animateScrollToItem(index)
     }
+    LaunchedEffect(evidence, messages) { evidence?.messages = messages }
     CompositionLocalProvider(LocalChatEvidence provides evidence) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal = TeloTheme.spacing.screen)) {
@@ -339,11 +343,8 @@ fun ChatScreen(
                                 modifier = Modifier.testTag("message_select_${message.id}"))
                             Column(Modifier.weight(1f), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                                 Box {
-                                    Surface(color = if (mine) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
-                                        Column(Modifier.widthIn(max = 300.dp).padding(12.dp).testTag("message_${message.id}")) {
-                                            Text(stringResource(if (mine) R.string.chat_you else R.string.chat_other),
-                                                style = MaterialTheme.typography.labelSmall)
+                                    ChatBubble(mine, stringResource(if (mine) R.string.chat_you else R.string.chat_other),
+                                        Modifier.testTag("message_${message.id}")) {
                                             if (message.attachmentPath != null) {
                                                 if (attachments != null) ChatAttachmentBubble(message, attachments)
                                                 else Text(stringResource(if (message.attachmentKind == "video")
@@ -357,7 +358,6 @@ fun ChatScreen(
                                             if (message.id in inIncident) Text(stringResource(R.string.chat_select_contributed),
                                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary,
                                                 modifier = Modifier.testTag("message_in_incident_${message.id}"))
-                                        }
                                     }
                                     // While selecting, a tap on a photo or video selects it instead of opening it.
                                     if (selection.active) Box(Modifier.matchParentSize().clickable(onClick = toggle))
@@ -383,14 +383,16 @@ fun ChatScreen(
                 if (attachments != null) ChatAttachmentControls(attachments, accountId, conversation.id, outboxReady) { sent ->
                     messages = (messages + sent).distinctBy { it.id }.sortedWith(compareBy({ it.createdAt }, { it.id }))
                 }
-                OutlinedTextField(text, { if (it.length <= 4000) text = it },
-                    enabled = outboxReady && requestId == null && !sending,
-                    label = { Text(stringResource(R.string.chat_input)) },
-                    modifier = Modifier.fillMaxWidth().testTag("chat_input"), maxLines = 4)
-                Button(onClick = send, enabled = outboxReady && !sending && requestId == null && text.isNotBlank(),
-                    modifier = Modifier.align(Alignment.End).testTag("chat_send")) {
-                    Text(stringResource(R.string.chat_send))
+                // «Borrador» (#92): fills the editable box; the professional edits and sends it.
+                if (assistant != null && conversation.professionalId == accountId) {
+                    AssistantDraftButton(assistant, conversation.id, es.teloarreglo.assistant.DraftKind.MESSAGE,
+                        enabled = outboxReady && requestId == null && !sending) { draft ->
+                        text = es.teloarreglo.assistant.composerWithDraft(text, draft)
+                    }
                 }
+                ChatComposer(text, { text = it }, enabled = outboxReady && requestId == null && !sending,
+                    canSend = outboxReady && !sending && requestId == null && text.isNotBlank(), onSend = send,
+                    label = stringResource(R.string.chat_input))
             }
         }
     }
@@ -400,6 +402,31 @@ fun ChatScreen(
             selection = selection.withoutAdded(added)
             if (complete) { confirming = false; addedNotice = added.size }
         }, onDismiss = { confirming = false })
+    }
+}
+
+/** A message bubble: own ones in the primary container (#108: shared with the Consulta of Avelino). */
+@Composable
+internal fun ChatBubble(mine: Boolean, label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.medium) {
+        Column(Modifier.widthIn(max = 300.dp).padding(12.dp).then(modifier)) {
+            Text(label, style = MaterialTheme.typography.labelSmall)
+            content()
+        }
+    }
+}
+
+/** The text box and «Enviar» of a chat (#108: shared with the Consulta of Avelino). */
+@Composable
+internal fun ColumnScope.ChatComposer(
+    text: String, onText: (String) -> Unit, enabled: Boolean, canSend: Boolean, onSend: () -> Unit, label: String,
+    maxLength: Int = 4000, inputTag: String = "chat_input", sendTag: String = "chat_send",
+) {
+    OutlinedTextField(text, { if (it.length <= maxLength) onText(it) }, enabled = enabled,
+        label = { Text(label) }, modifier = Modifier.fillMaxWidth().testTag(inputTag), maxLines = 4)
+    Button(onClick = onSend, enabled = canSend, modifier = Modifier.align(Alignment.End).testTag(sendTag)) {
+        Text(stringResource(R.string.chat_send))
     }
 }
 

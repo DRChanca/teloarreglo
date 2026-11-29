@@ -92,8 +92,8 @@ select lives_ok($$select public.propose_change((select id from public.appointmen
 
 -- 7) Destacado: only an active subscription on an approved public profile, only where it serves.
 reset role;
-insert into private.subscription_simulations(profile_id, active) values
- ('10000000-0000-0000-0000-000000261001', true), ('10000000-0000-0000-0000-000000261004', true);
+insert into private.subscription_simulations(profile_id, plan) values
+ ('10000000-0000-0000-0000-000000261001', 'pro'), ('10000000-0000-0000-0000-000000261004', 'pro');
 set local role anon;
 select is(public.is_featured('10000000-0000-0000-0000-000000261001'), true, 'visitors see the subscriber as Destacado');
 select is(public.is_featured('10000000-0000-0000-0000-000000261002'), false, 'a free profile is not Destacado');
@@ -111,7 +111,7 @@ select is((select count(*) from public.featured_candidates('33962', null)), 0::b
 select is((select count(*) from public.featured_candidates('33961', 'electrical')), 0::bigint,
  'a subscriber is never featured for a trade it does not offer');
 reset role;
-update private.subscription_simulations set active = false where profile_id = '10000000-0000-0000-0000-000000261001';
+update private.subscription_simulations set plan = 'free' where profile_id = '10000000-0000-0000-0000-000000261001';
 set local role service_role;
 select is((select count(*) from public.featured_candidates('33961', 'plumbing')), 0::bigint,
  'cancelling the simulation removes the Destacado');

@@ -15,6 +15,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -65,8 +83,20 @@ fun AppointmentsPanel(
     zones: WorkZones? = null,
     /** Ventana de llegada on the client's confirmed appointment (#84); null hides it. */
     arrivals: es.teloarreglo.appointments.Arrivals? = null,
+    /** Asistente of Pro Asistente (#92): fills the proposal form; null hides «Borrador». */
+    assistant: es.teloarreglo.assistant.Assistant? = null,
+    /** Confirmación de visita (#92): the client's answer; null hides the block. */
+    visitConfirmations: es.teloarreglo.appointments.VisitConfirmations? = null,
+    /** What this account last saw of each conversation (#87): the banner beats on news; null never beats. */
+    bannerPulse: BannerPulse? = null,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // #87: the first load after entering the conversation (or coming back to the app on it) compares with what this
+    // account last saw; later loads, own actions included, count as seen. [beat] starts the pulse.
+    var entering by remember(conversation.id) { mutableStateOf(true) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { entering = true }
+    var beat by remember(conversation.id) { mutableIntStateOf(0) }
+    var news by remember(conversation.id) { mutableStateOf(false) }
     var list by remember(conversation.id) { mutableStateOf<List<Appointment>?>(null) }
     var reviewStates by remember(conversation.id) { mutableStateOf<Map<String, AppointmentReviewState>>(emptyMap()) }
     var loadFailed by remember(conversation.id) { mutableStateOf(false) }
@@ -76,7 +106,16 @@ fun AppointmentsPanel(
     LaunchedEffect(appointments, conversation.id, refresh) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                try { list = appointments.list(conversation.id); loadFailed = false }
+                try {
+                    val loaded = appointments.list(conversation.id)
+                    list = loaded; loadFailed = false
+                    if (bannerPulse != null) {
+                        if (entering) {
+                            entering = false
+                            if (bannerPulse.entered(accountId, conversation.id, loaded)) { news = true; beat++ }
+                        } else bannerPulse.seen(accountId, conversation.id, loaded)
+                    }
+                }
                 catch (error: Exception) { if (error is CancellationException) throw error; loadFailed = true }
                 if (reviews != null) try { reviewStates = reviews.states(conversation.id) }
                 catch (error: Exception) { if (error is CancellationException) throw error }
@@ -107,19 +146,31 @@ fun AppointmentsPanel(
             style = MaterialTheme.typography.bodySmall)
         val latest = current.firstOrNull()
         if (latest == null) {
-            if (list != null) Text(stringResource(R.string.appointment_none), style = MaterialTheme.typography.bodySmall)
+            // #87: no appointment means the conversation is still only that, a conversation.
+            if (list != null) Text(stringResource(R.string.appointment_none), style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("appointment_none"))
             if (isClient) OutlinedButton(onClick = { sheet = "request" }, modifier = Modifier.testTag("appointment_request")) {
                 Text(stringResource(R.string.appointment_request))
             }
         } else {
-            ElevatedCard(onClick = { sheet = "list" }, modifier = Modifier.fillMaxWidth().testTag("appointment_card")) {
+            val pulse = rememberBannerPulse(beat)
+            val newsLabel = stringResource(R.string.appointment_banner_news)
+            ElevatedCard(onClick = { news = false; sheet = "list" }, modifier = Modifier.fillMaxWidth()
+                .graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
+                .then(if (news) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CardDefaults.elevatedShape) else Modifier)
+                .testTag("appointment_card")) {
                 Column(Modifier.padding(12.dp)) {
+                    // Words as well as motion and colour: TalkBack hears it, and it stays with animations off.
+                    if (news) Text(newsLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("appointment_card_news").semantics { liveRegion = LiveRegionMode.Polite })
                     Text(noticeText(latest, accountId), style = MaterialTheme.typography.bodyMedium)
-                    ReservationLine(latest)
+                    ReservationLine(latest, latest.professionalId == accountId)
                     Text(stringResource(R.string.appointment_view_all, current.size), color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge)
                 }
             }
+            if (visitConfirmations != null) VisitConfirmationBlock(latest, isClient, visitConfirmations, scope,
+                onChanged = { refresh++ }, onReschedule = { sheet = "change:${latest.id}" })
         }
     }
     val shown = sheet ?: return
@@ -138,7 +189,7 @@ fun AppointmentsPanel(
                         onDone = { refresh++; sheet = "list" },
                         zoneLine = zones?.let { z -> { lat, lng -> RequestZoneLine(z, publicZone, lat, lng) } })
                     shown.startsWith("propose:") -> current.firstOrNull { it.id == shown.removePrefix("propose:") }
-                        ?.let { ProposalForm(appointments, it, scope, current, onDone = { refresh++; sheet = "list" }) }
+                        ?.let { ProposalForm(appointments, it, scope, current, onDone = { refresh++; sheet = "list" }, assistant = assistant) }
                     shown.startsWith("change:") -> current.firstOrNull { it.id == shown.removePrefix("change:") }
                         ?.let { ChangeForm(appointments, it, accountId, scope, current, pins.mapsReady,
                             onDone = { refresh++; sheet = "list" }) }
@@ -148,19 +199,103 @@ fun AppointmentsPanel(
                         if (isClient) Button(onClick = { sheet = "request" }, modifier = Modifier.testTag("appointment_new_request")) {
                             Text(stringResource(R.string.appointment_new_request))
                         }
+                        // #87: with more than one appointment each folds into its date and state (accordion, one open).
+                        // Folding keeps what each appointment saves (an uncertain payment's retry key among it).
+                        var unfolded by rememberSaveable(conversation.id) { mutableStateOf<String?>(null) }
+                        val folded = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                         current.forEach { appointment ->
-                            AppointmentDetails(appointment, accountId, appointments, scope, pins.mapsReady,
+                            if (current.size > 1) AppointmentFold(appointment, unfolded == appointment.id,
+                                onToggle = { unfolded = if (unfolded == appointment.id) null else appointment.id })
+                            if (current.size == 1 || unfolded == appointment.id) folded.SaveableStateProvider(appointment.id) { AppointmentDetails(appointment, accountId, appointments, scope, pins.mapsReady,
                                 onPropose = { sheet = "propose:${appointment.id}" }, onChanged = { refresh++ },
                                 onChange = { sheet = "change:${appointment.id}" },
                                 onCorrection = { sheet = "correction:${appointment.id}" }, incidentTools = incidentTools,
                                 reviews = reviews, reviewState = reviewStates[appointment.id],
                                 onChooseMessages = chooseMessages, zoneNotice = zoneNotice,
                                 arrivalWindow = arrivals?.let { a -> { ArrivalWindowSection(it, it.professionalId == accountId, a, pins.mapsReady) } },
-                                clientName = conversation.counterpartName(accountId))
+                                clientName = conversation.counterpartName(accountId)) }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Whether the system lets things move (#87): «Quitar animaciones» and an animator scale of 0 both mean no. The
+ * banner then does not beat; its border and «Novedades» still tell the news.
+ */
+internal fun pulseMoves(animatorScale: Float): Boolean = animatorScale > 0f
+
+/** Scale of the banner: three short beats each time [beat] grows, unless the system asks for no motion. */
+@Composable
+private fun rememberBannerPulse(beat: Int): Animatable<Float, *> {
+    val scale = remember { Animatable(1f) }
+    val context = LocalContext.current
+    LaunchedEffect(beat) {
+        if (beat == 0) return@LaunchedEffect
+        val animatorScale = android.provider.Settings.Global.getFloat(context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        if (!pulseMoves(animatorScale)) return@LaunchedEffect
+        repeat(3) {
+            scale.animateTo(1.04f, tween(260))
+            scale.animateTo(1f, tween(340))
+        }
+    }
+    return scale
+}
+
+@StringRes
+internal fun phaseLabel(phase: AppointmentPhase): Int = when (phase) {
+    AppointmentPhase.REQUESTED -> R.string.appointment_phase_requested
+    AppointmentPhase.SCHEDULED -> R.string.appointment_phase_scheduled
+    AppointmentPhase.IN_PROGRESS -> R.string.appointment_phase_in_progress
+    AppointmentPhase.DONE -> R.string.appointment_phase_done
+    AppointmentPhase.PAID -> R.string.appointment_phase_paid
+    AppointmentPhase.CLOSED -> R.string.appointment_phase_closed
+    AppointmentPhase.CANCELLED -> R.string.appointment_phase_cancelled
+    AppointmentPhase.INCIDENT -> R.string.appointment_phase_incident
+}
+
+/**
+ * One folded appointment of the accordion (#87): its date and, on the right, its state. A tap unfolds its
+ * details below (and folds the one that was open); TalkBack hears the date, the state and whether it is open.
+ */
+@Composable
+private fun AppointmentFold(appointment: Appointment, open: Boolean, onToggle: () -> Unit) {
+    val date = dateTimeFormat().format(appointment.shownStart)
+    val phase = stringResource(phaseLabel(appointment.phase))
+    val description = stringResource(R.string.appointment_fold_description, date, phase, appointment.problem)
+    val state = stringResource(if (open) R.string.appointment_fold_open else R.string.appointment_fold_closed)
+    val action = stringResource(if (open) R.string.appointment_fold_close else R.string.appointment_fold_unfold)
+    val ended = appointment.phase in setOf(AppointmentPhase.CANCELLED, AppointmentPhase.PAID, AppointmentPhase.CLOSED)
+    Surface(
+        color = if (open) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(top = TeloTheme.spacing.small).heightIn(min = 56.dp)
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                stateDescription = state
+            }
+            .testTag("appointment_fold_${appointment.id}"),
+    ) {
+        Row(Modifier.padding(horizontal = TeloTheme.spacing.medium, vertical = TeloTheme.spacing.small),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TeloTheme.spacing.small)) {
+            Column(Modifier.weight(1f)) {
+                Text(date, style = MaterialTheme.typography.titleSmall)
+                Text(appointment.problem, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Surface(
+                color = if (ended) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(phase, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = TeloTheme.spacing.small, vertical = 2.dp)
+                        .testTag("appointment_fold_phase_${appointment.id}"))
+            }
+            Icon(if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null)
         }
     }
 }
@@ -192,7 +327,7 @@ private fun noticeText(appointment: Appointment, accountId: String): String {
 
 /** States plainly whether the interval is reserved: only a confirmed appointment occupies the agenda. */
 @Composable
-private fun ReservationLine(appointment: Appointment) {
+private fun ReservationLine(appointment: Appointment, professional: Boolean) {
     val confirmed = appointment.confirmedProposal
     val reserved = appointment.stage == AppointmentStage.CONFIRMED || appointment.stage == AppointmentStage.STARTED ||
         appointment.stage == AppointmentStage.DONE
@@ -206,18 +341,19 @@ private fun ReservationLine(appointment: Appointment) {
             style = MaterialTheme.typography.labelSmall)
         else -> Text(stringResource(R.string.appointment_unreserved), style = MaterialTheme.typography.labelSmall)
     }
-    appointment.payment?.let { PaymentLine(it, appointment.id) }
+    appointment.payment?.let { PaymentLine(it, appointment.id, professional) }
 }
 
 /** The simulated balance (integrated) or the bare agreement (direct): the app never certifies external money. */
 @Composable
-private fun PaymentLine(payment: AppointmentPayment, appointmentId: String) {
+private fun PaymentLine(payment: AppointmentPayment, appointmentId: String, professional: Boolean) {
     val text = when (payment.mode) {
         PaymentMode.INTEGRATED -> stringResource(R.string.payment_integrated_summary, euros(payment.paidCents),
             euros(payment.pendingCents), euros(payment.refundedCents), euros(payment.deliveredCents))
         PaymentMode.DIRECT -> stringResource(R.string.payment_direct_summary, euros(payment.agreedCents))
     }
     Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("payment_summary_$appointmentId"))
+    ProtectionLine(payment.breakdown(professional), "payment_protection_$appointmentId")
 }
 
 @Composable
@@ -299,9 +435,11 @@ private fun AppointmentDetails(
             Text(appointment.problem, style = MaterialTheme.typography.titleMedium)
             NoticeBanner(appointment, accountId)
             zoneNotice?.invoke(appointment)
-            ReservationLine(appointment)
+            ReservationLine(appointment, professional)
             arrivalWindow?.invoke(appointment)
             val pending = appointment.currentProposal
+            if (professional && pending != null && !pending.isFree)
+                ProtectionLine(pending.integratedBreakdown(professional = true), "proposal_protection_${pending.id}")
             if (professional && appointment.stage == AppointmentStage.PENDING) Button(onClick = onPropose, modifier = Modifier.testTag("appointment_propose")) {
                 Text(stringResource(if (appointment.proposals.isEmpty()) R.string.appointment_propose else R.string.appointment_propose_new))
             }
@@ -315,7 +453,7 @@ private fun AppointmentDetails(
                     Button(onClick = { payChoice = PaymentMode.INTEGRATED }, enabled = !busy && locked != PaymentMode.DIRECT,
                         modifier = Modifier.testTag("payment_integrated")) {
                         Text(stringResource(if (locked == PaymentMode.INTEGRATED) R.string.payment_retry
-                            else R.string.payment_integrated, euros(pending.payableCents)))
+                            else R.string.payment_integrated, euros(pending.payableCents + pending.protectionCents)))
                     }
                     OutlinedButton(onClick = { payChoice = PaymentMode.DIRECT }, enabled = !busy && locked != PaymentMode.INTEGRATED,
                         modifier = Modifier.testTag("payment_direct")) {
@@ -335,6 +473,7 @@ private fun AppointmentDetails(
             ArrivalSharingSection(appointment, accountId, clientName)
             CompletionSection(appointment, accountId, appointments, scope, onChanged)
             IncidentSection(appointment, accountId, incidentTools, scope, onChanged, onChooseMessages)
+            WarrantySection(appointment, accountId, incidentTools?.warrantyClaims, scope, onChanged)
             ReviewSection(appointment, accountId, reviewState, reviews, scope, onChanged)
             Text(stringResource(R.string.appointment_requested_window,
                 format.format(appointment.requestedStart), format.format(appointment.requestedEnd)),
@@ -379,6 +518,10 @@ private fun AppointmentDetails(
                     Text(stringResource(R.string.appointment_proposal_when, format.format(payable.startAt), payable.durationMinutes))
                     Text(stringResource(R.string.appointment_amount, euros(payable.payableCents)),
                         style = MaterialTheme.typography.titleSmall)
+                    if (mode == PaymentMode.INTEGRATED) {
+                        ProtectionLine(payable.integratedBreakdown(professional = false), "payment_protection_breakdown")
+                        ProtectionCovers()
+                    } else Text(stringResource(R.string.protection_direct_none), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(if (mode == PaymentMode.INTEGRATED) R.string.payment_integrated_explain
                         else R.string.payment_direct_explain, payable.version))
                 }
@@ -517,7 +660,7 @@ internal fun localInstant(date: LocalDate?, time: String): Instant? = try {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DateField(date: LocalDate?, enabled: Boolean, onDate: (LocalDate) -> Unit) {
+internal fun DateField(date: LocalDate?, enabled: Boolean, range: ClosedRange<LocalDate>? = null, onDate: (LocalDate) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     OutlinedButton(onClick = { picking = true }, enabled = enabled, modifier = Modifier.testTag("appointment_date")) {
@@ -525,7 +668,15 @@ internal fun DateField(date: LocalDate?, enabled: Boolean, onDate: (LocalDate) -
             ?: stringResource(R.string.appointment_pick_date))
     }
     if (picking) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
+        val selectable = remember(range) {
+            if (range == null) DatePickerDefaults.AllDates else object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) =
+                    Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() in range
+                override fun isSelectableYear(year: Int) = year in range.start.year..range.endInclusive.year
+            }
+        }
+        val state = rememberDatePickerState(initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            selectableDates = selectable)
         DatePickerDialog(onDismissRequest = { picking = false },
             confirmButton = { TextButton(onClick = {
                 state.selectedDateMillis?.let { onDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
@@ -680,6 +831,7 @@ internal fun PointFromLine(from: PointFrom?, tag: String) {
 private fun ProposalForm(
     appointments: Appointments, appointment: Appointment, scope: CoroutineScope,
     known: List<Appointment>, onDone: () -> Unit,
+    assistant: es.teloarreglo.assistant.Assistant? = null,
 ) {
     val zone = ZoneId.systemDefault()
     val requested = appointment.requestedStart.atZone(zone)
@@ -713,6 +865,17 @@ private fun ProposalForm(
     Text(stringResource(R.string.appointment_unreserved), style = MaterialTheme.typography.bodySmall)
     // The prices the client saw when asking, not the profile's current ones.
     KeptPrices(appointment)
+    // «Borrador» (#92): scope, price and time from the conversation, photos, prices and free agenda; nothing is sent.
+    if (assistant != null) AssistantDraftButton(assistant, appointment.conversationId,
+        es.teloarreglo.assistant.DraftKind.PROPOSAL, enabled = editable) { draft ->
+        es.teloarreglo.assistant.proposalFormFill(draft, zone)?.let { fill ->
+            scopeText = fill.scope
+            fill.amount?.let { amount = it }
+            fill.date?.let { dateText = it }
+            fill.start?.let { start = it }
+            minutes = fill.minutes
+        }
+    }
     OutlinedTextField(scopeText, { if (it.length <= 2000) scopeText = it }, enabled = editable, minLines = 2,
         label = { Text(stringResource(R.string.appointment_scope)) }, modifier = Modifier.fillMaxWidth().testTag("proposal_scope"))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -34,15 +34,22 @@ data class Notice(
 /** What a notice is about, independent of language. Unknown future events keep a generic topic. */
 enum class NoticeTopic {
     MESSAGE, REQUEST, PROPOSAL, REJECTED, CONFIRMED, CHANGE, CHANGE_DECIDED, PROFESSIONAL_NEAR, STARTED, CANCELLED, DONE,
-    REMINDER, COMPLETED, INCIDENT, REVIEW, APPOINTMENT_OTHER, PROFILE_APPROVED, PROFILE_REJECTED, CALL_CLIENT, OTHER,
+    REMINDER, COMPLETED, INCIDENT, WARRANTY, REVIEW, APPOINTMENT_OTHER, PROFILE_APPROVED, PROFILE_REJECTED, CALL_CLIENT,
+    VISIT_CONFIRMATION, CLIENT_CONFIRMED, OTHER,
 }
 
 /** Kind of the «Aviso para llamar» (#77): one hour before a confirmed appointment, to its professional. */
 const val CALL_CLIENT_KIND = "call_client"
 
+/** Confirmación de visita (#92): «¿Estarás en casa?» to the client, and «El cliente confirmó» to the professional. */
+const val VISIT_CONFIRMATION_KIND = "visit_confirmation"
+const val CLIENT_CONFIRMED_KIND = "client_confirmed"
+
 fun topicOf(kind: String, event: String?): NoticeTopic = when (kind) {
     "message" -> NoticeTopic.MESSAGE
     CALL_CLIENT_KIND -> NoticeTopic.CALL_CLIENT
+    VISIT_CONFIRMATION_KIND -> NoticeTopic.VISIT_CONFIRMATION
+    CLIENT_CONFIRMED_KIND -> NoticeTopic.CLIENT_CONFIRMED
     "profile_review" -> if (event == "approved") NoticeTopic.PROFILE_APPROVED else NoticeTopic.PROFILE_REJECTED
     "appointment" -> when {
         event == "requested" -> NoticeTopic.REQUEST
@@ -58,6 +65,7 @@ fun topicOf(kind: String, event: String?): NoticeTopic = when (kind) {
         event == "reminder" -> NoticeTopic.REMINDER
         event == "completed" -> NoticeTopic.COMPLETED
         event?.startsWith("incident") == true -> NoticeTopic.INCIDENT
+        event == "warranty_resolved" -> NoticeTopic.WARRANTY
         event == "review_published" -> NoticeTopic.REVIEW
         else -> NoticeTopic.APPOINTMENT_OTHER
     }
@@ -65,6 +73,20 @@ fun topicOf(kind: String, event: String?): NoticeTopic = when (kind) {
 }
 
 fun Notice.topic(): NoticeTopic = topicOf(kind, event)
+
+/** Result of a warranty claim (story 11 of #90): its notice and push say how much is paid back and why. */
+data class WarrantyResolution(val amountCents: Int, val reason: String)
+
+private fun warrantyResolution(event: String?, amount: String?, reason: String?): WarrantyResolution? {
+    if (event != "warranty_resolved") return null
+    return WarrantyResolution(amount?.toIntOrNull() ?: return null, reason?.takeIf { it.isNotBlank() } ?: return null)
+}
+
+fun Notice.warrantyResolution(): WarrantyResolution? = warrantyResolution(event,
+    payload["amount_cents"]?.jsonPrimitive?.contentOrNull, payload["reason"]?.jsonPrimitive?.contentOrNull)
+
+fun pushWarrantyResolution(data: Map<String, String>): WarrantyResolution? =
+    if (data["kind"] == "appointment") warrantyResolution(data["event"], data["amount_cents"], data["reason"]) else null
 
 /** Where tapping a notice leads (#47): its conversation, the account for a profile review, or nowhere. */
 sealed interface NoticeDestination {

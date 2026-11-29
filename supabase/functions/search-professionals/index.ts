@@ -5,9 +5,9 @@
 // result is «Destacado» (active simulated subscription, approved coverage of this concejo), plus its
 // «Tiempo de respuesta» band as Postgres computed it (response_band, null without data).
 import { createClient } from "@supabase/supabase-js";
-import { distanceBand, rankByDistance, type ZoneCandidate } from "./search.ts";
+import { distanceBand, recordSearchAppearances, searchAllCandidates, TRADES } from "../_shared/catalogue.ts";
+import { rankByDistance } from "./search.ts";
 
-const TRADES = ["plumbing", "electrical", "carpentry", "painting", "masonry", "general", "cleaning"];
 const MAX_LIMIT = 50;
 
 /**
@@ -79,13 +79,15 @@ Deno.serve(async (request) => {
 
     // ADR 0001: every approved profile of the trade, by distance; the work zone only informs (in_zone)
     // and decides whether a «Destacado» goes first. Few profiles: a full sort is exact and cheap.
-    const all = await db.rpc("search_all_candidates", { p_ine_code: concejo.ine_code, p_trade: trade });
-    if (all.error) throw all.error;
+    const all = await searchAllCandidates(db, concejo.ine_code, trade as string | null);
+    const ranked = rankByDistance({ lat, lng }, all, limit);
+    // Estadísticas (#92): a failure here never fails the search.
+    await recordSearchAppearances(db, ranked.map((r) => r.profile_id), trade as string | null);
     return reply(200, {
       status: "ok",
       concejo: { ine_code: concejo.ine_code, name: concejo.name },
       method: "distance",
-      results: rankByDistance({ lat, lng }, all.data as ZoneCandidate[], limit).map((r) => ({
+      results: ranked.map((r) => ({
         profile_id: r.profile_id, distance_band_m: distanceBand(r.distance_m), featured: r.featured, in_zone: r.in_zone,
         response_band: r.response_band,
       })),

@@ -19,7 +19,7 @@ insert into public.approved_profiles(profile_id,name,description,trades,services
 
 select columns_are('public', 'appointment_payments', array['appointment_id', 'proposal_id', 'client_id',
  'professional_id', 'request_id', 'mode', 'agreed_cents', 'paid_cents', 'pending_cents', 'refunded_cents',
- 'delivered_cents', 'simulated', 'created_at'], 'payments keep amounts in cents and no card or bank data');
+ 'delivered_cents', 'simulated', 'created_at', 'protection_paid_cents', 'protection_refunded_cents'], 'payments keep amounts in cents and no card or bank data');
 
 set local role authenticated;
 -- Client A asks twice (a repair and a later free visit), client B asks for the same hour as A's repair.
@@ -61,12 +61,12 @@ select is(public.confirm_proposal((select id from public.appointment_proposals w
  '50000000-0000-0000-0000-000000220101', 'integrated') - 'created_at' - 'appointment_id' - 'proposal_id' - 'client_id'
  - 'professional_id' - 'request_id',
  '{"mode":"integrated","agreed_cents":8500,"paid_cents":8500,"pending_cents":8500,"refunded_cents":0,
-   "delivered_cents":0,"simulated":true}'::jsonb,
+   "delivered_cents":0,"simulated":true,"protection_paid_cents":425,"protection_refunded_cents":0}'::jsonb,
  'integrated payment records the agreed total as paid and pending delivery, nothing delivered');
 select is((select a.stage || '/' || p.status from public.appointments a join public.appointment_proposals p
  on p.appointment_id = a.id where p.scope = 'Repair A'), 'confirmed/accepted', 'paying confirms the appointment');
 select is((select array_agg(m.kind || ':' || m.amount_cents) from public.payment_movements m
- join public.appointment_payments p using (appointment_id) where p.client_id = auth.uid()),
+ join public.appointment_payments p using (appointment_id) where p.client_id = auth.uid() and m.concept = 'work'),
  array['paid:8500'], 'one simulated paid movement in cents');
 select is(public.confirm_proposal((select id from public.appointment_proposals where scope = 'Repair A'),
  '50000000-0000-0000-0000-000000220101', 'integrated')->>'request_id', '50000000-0000-0000-0000-000000220101',
@@ -74,7 +74,7 @@ select is(public.confirm_proposal((select id from public.appointment_proposals w
 select is(public.confirm_proposal((select id from public.appointment_proposals where scope = 'Repair A'),
  '50000000-0000-0000-0000-000000220109', 'integrated')->>'request_id', '50000000-0000-0000-0000-000000220101',
  'the same intention under a new key recovers the original result');
-select is((select count(*) from public.payment_movements), 1::bigint, 'retries never charge twice');
+select is((select count(*) from public.payment_movements), 2::bigint, 'retries never charge twice (work and Protección once)');
 select is((select count(*) from public.appointment_events where kind = 'accepted'), 1::bigint,
  'retries record a single notice');
 select throws_ok($$select public.confirm_proposal((select id from public.appointment_proposals where scope = 'Repair A'),
@@ -119,7 +119,7 @@ select is(public.confirm_proposal((select id from public.appointment_proposals w
  '50000000-0000-0000-0000-000000220106', 'direct') - 'created_at' - 'appointment_id' - 'proposal_id' - 'client_id'
  - 'professional_id' - 'request_id',
  '{"mode":"direct","agreed_cents":6000,"paid_cents":0,"pending_cents":0,"refunded_cents":0,
-   "delivered_cents":0,"simulated":true}'::jsonb,
+   "delivered_cents":0,"simulated":true,"protection_paid_cents":0,"protection_refunded_cents":0}'::jsonb,
  'direct payment records the agreement without integrated money');
 select is((select stage from public.appointments where request_id = '30000000-0000-0000-0000-000000220102'), 'confirmed',
  'the direct agreement confirms the appointment');
@@ -132,7 +132,7 @@ select is(public.confirm_proposal((select id from public.appointment_proposals w
 -- Reads: each client sees only its own; the professional sees both; nobody else.
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000220102","role":"authenticated"}',true);
 select is((select count(*) from public.appointment_payments), 3::bigint, 'the professional sees the payments of its appointments');
-select is((select sum(amount_cents) from public.payment_movements), 11000::bigint,
+select is((select sum(amount_cents) from public.payment_movements where concept = 'work'), 11000::bigint,
  'the professional sees the simulated movements');
 select is(jsonb_array_length(public.my_agenda()->'bookings'), 4, 'paid, direct and free confirmations all reserve the agenda');
 reset role;
@@ -163,7 +163,7 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000220101","role":"authenticated"}',true);
 select throws_ok($$select public.confirm_proposal((select id from public.appointment_proposals where scope = 'Expired'),
  '50000000-0000-0000-0000-000000220108', 'integrated')$$, 'PT409', 'proposal_expired', 'an expired proposal is not charged');
-select is((select count(*) from public.payment_movements), 1::bigint, 'the refused payment left no movement');
+select is((select count(*) from public.payment_movements), 2::bigint, 'the refused payment left no movement');
 
 reset role;
 set local role anon;

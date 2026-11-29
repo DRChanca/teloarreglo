@@ -92,7 +92,7 @@ _Evitar_: seguimiento, tracking, zona de llegada
 
 **Búsqueda**:
 La única forma de encontrar profesionales: perfiles aprobados filtrados por
-oficio, texto, distancia máxima y valoración mínima, con los destacados de la
+oficio, texto, distancia máxima, valoración mínima y tiempo de respuesta, con los destacados de la
 zona primero y el resto por cercanía al punto de búsqueda.
 _Evitar_: Cerca de mí, búsqueda por proximidad, catálogo (como pantalla distinta)
 
@@ -144,6 +144,41 @@ _Evitar_: patrocinado, premium
 Distancia en línea recta redondeada hacia arriba a múltiplos de 500 m; nunca la
 exacta.
 _Evitar_: distancia exacta, kilómetros
+
+**Avelino**:
+Consultor de la app con el que el cliente habla de su problema, con texto y
+fotos; le recomienda profesionales de la búsqueda y le prepara la solicitud de
+cita, que siempre envía el cliente.
+_Evitar_: Asistente (reservado al del profesional), bot, chat de IA
+
+**Recomendación**:
+Los 3 perfiles que Avelino propone, ordenados en el servidor por la valoración
+ajustada (media como si el perfil tuviera además 3 reseñas de 4★) más la
+experiencia en el problema; ni el plan ni el destacado cuentan. Cada uno lleva
+su motivo, armado con datos reales.
+_Evitar_: ranking, sugerencia patrocinada
+
+**Consulta**:
+Conversación de un cliente con Avelino sobre un problema; tiene una abierta a la
+vez, que se cierra al empezar otra.
+_Evitar_: conversación (reservada al chat cliente–profesional), sesión, chat con Avelino
+
+**Solicitud de cita**:
+Petición que el cliente envía a un profesional con el problema, la fecha, la
+franja y la dirección; las fotos las aporta en su conversación. La prepare o no
+Avelino, siempre es del cliente.
+_Evitar_: reserva, encargo, petición de Avelino
+
+**Experiencia en el problema**:
+Citas cerradas de un perfil, con el trabajo reconocido, cuyo tipo de problema
+es el mismo; solo cuentan las solicitadas con Avelino. Avelino la suma a la
+valoración al recomendar: 0,2 estrellas por cita, hasta 3.
+_Evitar_: experiencia (a secas), años de oficio, trabajos realizados
+
+**Tipo de problema**:
+Cada una de las clases fijas de problema dentro de un oficio (fugas, atascos,
+persianas…) a la que Avelino asigna lo que cuenta el cliente.
+_Evitar_: categoría, subcategoría, servicio
 
 ## Perfil
 

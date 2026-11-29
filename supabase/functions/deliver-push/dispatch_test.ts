@@ -64,6 +64,16 @@ Deno.test("the FCM message is a high-priority data message without private conte
   assertStringIncludes(JSON.stringify(message), "notice-a");
 });
 
+Deno.test("a resolved warranty claim's push carries its amount and reason for the notification text", () => {
+  const message = fcmMessage(claimed("w", {
+    kind: "appointment", event: "warranty_resolved", appointment_id: "appt-1", amount_cents: 8500,
+    reason: "Trabajo defectuoso",
+  }));
+  assertEquals(message.message.data.amount_cents, "8500");
+  assertEquals(message.message.data.reason, "Trabajo defectuoso");
+  assertFalse("amount_cents" in fcmMessage(claimed("a")).message.data, "other pushes carry identifiers only");
+});
+
 Deno.test("the FCM sender signs in with the service account once and sends to the project endpoint", async () => {
   const pair = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048,
     publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);

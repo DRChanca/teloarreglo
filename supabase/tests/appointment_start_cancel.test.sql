@@ -63,7 +63,7 @@ select is((select count(*)::integer from public.appointment_events where appoint
  'one notice tells the client that the work started');
 select is((select paid_cents || '/' || pending_cents || '/' || agreed_cents from public.appointment_payments
  where appointment_id = (select started from ids)), '8500/8500/8500', 'starting moves no money and adds no cost');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select started from ids)), 1,
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select started from ids)), 1,
  'starting adds no payment movement');
 
 -- After the start there is no cancellation with an automatic refund and the start time no longer moves
@@ -104,7 +104,7 @@ select is((select paid_cents || '/' || pending_cents || '/' || refunded_cents ||
  from public.appointment_payments where appointment_id = (select integrated from ids)), '8500/0/8500/0',
  'everything still pending is refunded (simulated), without penalty');
 select is((select array_agg(kind || ':' || amount_cents || ':' || cancellation order by created_at) from public.payment_movements
- where appointment_id = (select integrated from ids)), array['paid:8500:false', 'refunded:1500:false', 'refunded:7000:true'],
+ where concept = 'work' and appointment_id = (select integrated from ids)), array['paid:8500:false', 'refunded:1500:false', 'refunded:7000:true'],
  'one refund movement for the cancellation');
 select is((select count(*)::integer from public.agenda_reservations where appointment_id = (select integrated from ids)), 0,
  'the reservation is released');
@@ -116,7 +116,7 @@ select is(public.cancel_appointment((select integrated from ids))->>'stage', 'ca
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000240102","role":"authenticated"}',true);
 select is(public.cancel_appointment((select integrated from ids))->>'cancelled_by', '00000000-0000-0000-0000-000000240101',
  'a late cancellation by the other participant returns the first one');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select integrated from ids)
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select integrated from ids)
  and cancellation), 1, 'retries never duplicate the refund');
 select is((select count(*)::integer from public.appointment_events where appointment_id = (select integrated from ids)
  and kind = 'cancelled'), 1, 'retries never duplicate the notice');
@@ -134,7 +134,7 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000024
 select is(public.cancel_appointment((select direct from ids))->>'stage', 'cancelled', 'the professional cancels a direct one');
 select is((select agreed_cents || '/' || paid_cents || '/' || refunded_cents from public.appointment_payments
  where appointment_id = (select direct from ids)), '8500/0/0', 'a direct payment is not refunded by the app');
-select is((select count(*)::integer from public.payment_movements where appointment_id = (select direct from ids)), 0,
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id = (select direct from ids)), 0,
  'no movement for a direct payment');
 select is((select count(*)::integer from public.appointment_events where appointment_id = (select direct from ids)
  and kind = 'cancelled' and recipient_id = '00000000-0000-0000-0000-000000240101'), 1, 'the client is told');

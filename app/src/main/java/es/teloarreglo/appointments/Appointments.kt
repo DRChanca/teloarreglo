@@ -69,6 +69,8 @@ data class AppointmentProposal(
     @SerialName("travel_included") val travelIncluded: Boolean,
     val status: ProposalStatus,
     @SerialName("created_at") @Serializable(ServerInstant::class) val createdAt: Instant,
+    /** Protección the client would pay on top with integrated payment, computed by the server (#91). */
+    @SerialName("protection_cents") val protectionCents: Int = 0,
 ) {
     /** Free visits are confirmed by acceptance alone; any cost goes through payment (#22). */
     val isFree get() = amountCents == 0 && (visitFeeCents ?: 0) == 0
@@ -95,7 +97,12 @@ data class AppointmentPayment(
     @SerialName("refunded_cents") val refundedCents: Int,
     @SerialName("delivered_cents") val deliveredCents: Int,
     val simulated: Boolean = true,
-)
+    /** Protección (#91), apart from the work: never part of what is delivered to the professional. */
+    @SerialName("protection_paid_cents") val protectionPaidCents: Int = 0,
+    @SerialName("protection_refunded_cents") val protectionRefundedCents: Int = 0,
+) {
+    val protectionHeldCents get() = protectionPaidCents - protectionRefundedCents
+}
 
 /**
  * Where the job is, as the server lets this account see it (`appointment_places`, #38). The client always
@@ -170,6 +177,10 @@ data class Appointment(
     @SerialName("appointment_changes") private val rawChanges: List<AppointmentChange> = emptyList(),
     /** Incidents of this appointment with their evidence (#26), oldest first. */
     @SerialName("incidents") private val rawIncidents: List<Incident> = emptyList(),
+    /** Warranty claims of this appointment (#91), as the server keeps them. */
+    @SerialName("warranty_claims") private val rawWarrantyClaims: List<WarrantyClaim> = emptyList(),
+    /** Confirmación de visita (#92) about the current start; the server hides one about an older start. */
+    @SerialName("visit_confirmations") val visitConfirmation: VisitConfirmation? = null,
     /** Filled by [Appointments.list] from `appointment_places`; null until the server has answered. */
     @Transient val place: AppointmentPlace? = null,
 ) {
@@ -182,6 +193,9 @@ data class Appointment(
     fun callPhone(professional: Boolean): String? = place?.contactPhone?.takeIf {
         professional && it.isNotBlank() && stage in CALLABLE_STAGES && location is AppointmentLocation.Exact
     }
+
+    /** Warranty claims, oldest first. */
+    val warrantyClaims get() = rawWarrantyClaims.sortedBy { it.createdAt }
 
     /** Whole history, oldest version first. Rejected and superseded versions are kept. */
     val proposals get() = rawProposals.sortedBy { it.version }
@@ -201,11 +215,17 @@ data class Appointment(
         val current = payment
         return when {
             current == null && total == 0 -> ChangeEffect.None
-            current == null -> change.paymentMode?.let { ChangeEffect.NewPayment(it, total) } ?: ChangeEffect.ChooseMode(total)
+            current == null -> change.paymentMode?.let {
+                ChangeEffect.NewPayment(it, total, if (it == PaymentMode.INTEGRATED) protectionCents(total) else 0)
+            } ?: ChangeEffect.ChooseMode(total, protectionCents(total))
             current.mode == PaymentMode.DIRECT ->
                 if (total == current.agreedCents) ChangeEffect.None else ChangeEffect.DirectAgreement(total)
-            total > current.agreedCents -> ChangeEffect.PayDifference(total - current.agreedCents)
-            total < current.agreedCents -> ChangeEffect.Refund(current.agreedCents - total)
+            total > current.agreedCents -> (total - current.agreedCents).let { diff ->
+                ChangeEffect.PayDifference(diff, minOf(halfUp(diff * 5L, 100), maxOf(PROTECTION_MAX_CENTS - current.protectionHeldCents, 0)))
+            }
+            total < current.agreedCents -> (current.agreedCents - total).let { diff ->
+                ChangeEffect.Refund(diff, halfUp(current.protectionHeldCents.toLong() * diff, current.agreedCents.toLong()))
+            }
             else -> ChangeEffect.None
         }
     }
@@ -419,17 +439,31 @@ data class AppointmentChange(
 /** What accepting a change does with the (simulated) money. */
 sealed interface ChangeEffect {
     data object None : ChangeEffect
-    /** Integrated: the difference is paid (simulated) on acceptance, before the extra work. */
-    data class PayDifference(val cents: Int) : ChangeEffect
-    /** Integrated: the difference is refunded (simulated) on acceptance. */
-    data class Refund(val cents: Int) : ChangeEffect
+    /** Integrated: the difference is paid (simulated) on acceptance, before the extra work, plus its Protección. */
+    data class PayDifference(val cents: Int, val protectionCents: Int = 0) : ChangeEffect
+    /** Integrated: the difference is refunded (simulated) on acceptance, with the proportional Protección. */
+    data class Refund(val cents: Int, val protectionCents: Int = 0) : ChangeEffect
     /** Direct: only the new agreed amount is recorded; the app neither charges nor certifies it. */
     data class DirectAgreement(val agreedCents: Int) : ChangeEffect
     /** A free appointment gains a cost and the client must choose how to pay it when accepting. */
-    data class ChooseMode(val cents: Int) : ChangeEffect
+    data class ChooseMode(val cents: Int, val integratedProtectionCents: Int = 0) : ChangeEffect
     /** A free appointment gains a cost, with the mode the client already chose in its own change. */
-    data class NewPayment(val mode: PaymentMode, val cents: Int) : ChangeEffect
+    data class NewPayment(val mode: PaymentMode, val cents: Int, val protectionCents: Int = 0) : ChangeEffect
 }
+
+/*
+ * Preview of the Protección a change moves (#91). The source of truth is the server: private.protection_cents and
+ * public.accept_change in supabase/migrations/20261129100000_protection.sql. Keep these in step with it.
+ */
+private const val PROTECTION_MIN_CENTS = 150
+private const val PROTECTION_MAX_CENTS = 5000
+
+/** [num] / [den] rounded like PostgreSQL round(numeric): half away from zero (never negative here). */
+private fun halfUp(num: Long, den: Long): Int = ((2 * num + den) / (2 * den)).toInt()
+
+/** 5 % of the work, at least 1.50 € and at most 50 €; nothing for a free job. */
+fun protectionCents(workCents: Int): Int =
+    if (workCents <= 0) 0 else halfUp(workCents * 5L, 100).coerceIn(PROTECTION_MIN_CENTS, PROTECTION_MAX_CENTS)
 
 data class ChangedAddress(val address: String, val latitude: Double, val longitude: Double)
 
@@ -443,6 +477,8 @@ data class ChangeDraft(
 data class AppointmentRequest(
     val problem: String, val start: Instant, val end: Instant,
     val address: String, val latitude: Double, val longitude: Double,
+    /** Tipo de problema (#104), when Avelino diagnosed one; null otherwise. */
+    val problemType: String? = null,
 )
 
 data class ProposalDraft(
@@ -527,7 +563,7 @@ private const val READABLE_COLUMNS = "id,conversation_id,profile_id,client_id,pr
 class SupabaseAppointments(private val client: SupabaseClient) : Appointments {
     override suspend fun list(conversationId: String): List<Appointment> = mapped {
         val rows = client.postgrest["appointments"].select(Columns.raw("$READABLE_COLUMNS,appointment_proposals(*),appointment_payments(*),appointment_changes(*)," +
-            "incidents(*,incident_evidence(*))")) {
+            "incidents(*,incident_evidence(*)),warranty_claims(*,warranty_claim_evidence(*)),visit_confirmations(*)")) {
             filter { eq("conversation_id", conversationId) }
             order("created_at", Order.DESCENDING)
         }.decodeList<Appointment>()
@@ -553,6 +589,7 @@ class SupabaseAppointments(private val client: SupabaseClient) : Appointments {
             put("p_address", request.address)
             put("p_lat", request.latitude)
             put("p_lng", request.longitude)
+            request.problemType?.let { put("p_problem_type", it) }
         }).decodeAs<Appointment>()
     }
 

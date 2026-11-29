@@ -16,6 +16,9 @@ import es.teloarreglo.notices.PushStatus
 import es.teloarreglo.notices.PushTokenSource
 import es.teloarreglo.notices.SupabaseNotices
 import es.teloarreglo.notices.topic
+import es.teloarreglo.notices.WarrantyResolution
+import es.teloarreglo.notices.pushWarrantyResolution
+import es.teloarreglo.notices.warrantyResolution
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.logging.LogLevel
 import io.github.jan.supabase.postgrest.Postgrest
@@ -87,6 +90,7 @@ class NoticesTest {
         assertEquals(NoticeTopic.COMPLETED, t("appointment", "completed"))
         assertEquals(NoticeTopic.INCIDENT, t("appointment", "incident_reported"))
         assertEquals(NoticeTopic.REVIEW, t("appointment", "review_published"))
+        assertEquals(NoticeTopic.WARRANTY, t("appointment", "warranty_resolved"))
         assertEquals(NoticeTopic.PROFESSIONAL_NEAR, t("appointment", "professional_near"))
         assertEquals(NoticeTopic.APPOINTMENT_OTHER, t("appointment", "something_new"))
         assertEquals(NoticeTopic.PROFILE_APPROVED, t("profile_review", "approved"))
@@ -103,6 +107,22 @@ class NoticesTest {
         texts.forEach { (folder, text) ->
             val xml = java.io.File("src/main/res/$folder/strings.xml").readText()
             assertTrue("$folder: $text", xml.contains("""<string name="notices_topic_professional_near">$text</string>"""))
+        }
+    }
+
+    @Test fun theWarrantyResolutionSaysTheAmountAndTheReasonInTheNoticeAndThePushInEveryLanguage() {
+        val notice = notice("w", "appointment",
+            """{"appointment_id":"a1","conversation_id":"c1","event":"warranty_resolved","amount_cents":8500,"reason":"Trabajo defectuoso"}""")
+        assertEquals(WarrantyResolution(8500, "Trabajo defectuoso"), notice.warrantyResolution())
+        assertEquals(WarrantyResolution(0, "Sin defecto"), pushWarrantyResolution(mapOf("kind" to "appointment",
+            "event" to "warranty_resolved", "amount_cents" to "0", "reason" to "Sin defecto")))
+        assertNull(notice("d", "appointment", """{"event":"done","conversation_id":"c1"}""").warrantyResolution())
+        assertNull(pushWarrantyResolution(mapOf("kind" to "appointment", "event" to "done")))
+        val texts = mapOf("values" to "Importe: %1\$s. Motivo: %2\$s", "values-en" to "Amount: %1\$s. Reason: %2\$s",
+            "values-fr" to "Montant : %1\$s. Motif : %2\$s", "values-de" to "Betrag: %1\$s. Grund: %2\$s")
+        texts.forEach { (folder, text) ->
+            val xml = java.io.File("src/main/res/$folder/strings.xml").readText()
+            assertTrue("$folder: $text", xml.contains("""<string name="notices_warranty_resolution">$text</string>"""))
         }
     }
 

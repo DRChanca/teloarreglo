@@ -97,7 +97,7 @@ select is((select stage || '/' || completion || '/' || (completed_at = now()) fr
 select is((select paid_cents || '/' || pending_cents || '/' || delivered_cents from public.appointment_payments
  where appointment_id = (select integrated from ids)), '8500/0/8500', 'integrated: the pending balance is delivered');
 select is((select array_agg(kind || ':' || amount_cents || ':' || coalesce(actor_id::text, 'system') order by created_at)
- from public.payment_movements where appointment_id = (select integrated from ids)),
+ from public.payment_movements where concept = 'work' and appointment_id = (select integrated from ids)),
  array['paid:8500:00000000-0000-0000-0000-000000270101', 'delivered:8500:system'], 'integrated: one delivery by the system');
 select is((select array_agg(recipient_id::text order by recipient_id) from public.appointment_events
  where kind = 'completed' and actor_id is null and appointment_id = (select integrated from ids)),
@@ -108,7 +108,7 @@ select is((select count(*)::integer from private.notices where payload->>'event'
 select is((select a.stage || '/' || a.completion || '/' || p.paid_cents || '/' || p.delivered_cents from public.appointments a
  join public.appointment_payments p on p.appointment_id = a.id where a.id = (select direct from ids)),
  'completed/no_answer/0/0', 'direct: closed without managed money');
-select is((select count(*)::integer from public.payment_movements where appointment_id in
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and appointment_id in
  (select direct from ids union all select free from ids)), 0, 'direct and free: no invented movement');
 select is((select stage || '/' || completion from public.appointments where id = (select free from ids)),
  'completed/no_answer', 'free: closed as well');
@@ -129,7 +129,7 @@ select is((select count(*)::integer from public.appointment_events where kind = 
 -- Repeated runs, and a confirmation that arrives after the close, change nothing.
 select is(private.run_completion_clock(), '{"closed": 0, "blocked": 1, "failed": 0, "reminded": 0}'::jsonb,
  'a repeated run does nothing new');
-select is((select count(*)::integer from public.payment_movements where kind = 'delivered' and appointment_id in
+select is((select count(*)::integer from public.payment_movements where concept = 'work' and kind = 'delivered' and appointment_id in
  (select integrated from ids union all select overdue from ids)), 2, 'never a second delivery');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000270101","role":"authenticated"}',true);

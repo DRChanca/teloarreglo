@@ -103,7 +103,14 @@ perfiles, así que no hace falta pedir más:
    activo. Sin punto de búsqueda no hay tramos y el límite no se puede elegir.
 3. **Valoración mínima** (3★ o 4★): pasa si `rating ≥ mínima` (del catálogo); sin reseñas no pasa con un mínimo
    activo. No depende del punto de búsqueda.
-4. **Texto**: el de siempre, después de los anteriores.
+4. **Tiempo de respuesta** (#87, 29-11-2026): «Cualquiera» (por defecto) · «Al instante» · «Menos de 30 min» ·
+   «Menos de 1 h» · «Menos de 3 h» · «En el día». Pasa si el tramo que muestra la tarjeta (`response_band` del
+   resultado de la búsqueda o, si falta, el del perfil) es igual o más rápido que el elegido, en el orden
+   `instant` < `under_30m` < `under_1h` < `under_3h` < `same_day` < `over_day`. «Suele tardar más de un día» no se
+   ofrece como límite. Sin dato (o con un tramo que la app no conoce) no pasa con un límite activo, como la
+   valoración sin reseñas. Cuenta en «Filtros · N» y vuelve a «Cualquiera» con «Restablecer». No cambia la Edge
+   Function ni el SQL: el tramo ya llega en cada resultado (#80).
+5. **Texto**: el de siempre, después de los anteriores.
 
 La privacidad no cambia: la app solo conoce el tramo, nunca coordenadas ni distancias exactas. La zona de trabajo
 sigue sin excluir (ADR 0001); quien excluye es la persona al elegir un filtro.

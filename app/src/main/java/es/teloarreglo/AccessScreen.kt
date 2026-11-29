@@ -38,6 +38,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,6 +85,8 @@ fun AccessScreen(
     googleAuth: ComposeAuth? = null,
     profileReviews: es.teloarreglo.catalogue.ProfileReviews? = null,
     subscriptions: es.teloarreglo.subscription.Subscriptions? = null,
+    /** Ajustes › Estadísticas (#92): figures of the own profile by plan; null hides the entry. */
+    statistics: es.teloarreglo.statistics.StatisticsSource? = null,
     agenda: es.teloarreglo.appointments.Agenda? = null,
     /** Home address summary and its change action (#37), shown to a connected account. */
     homeSlot: (@Composable () -> Unit)? = null,
@@ -246,7 +249,13 @@ fun AccessScreen(
                         }
                     }
                     if (profileId != null && agenda != null) AgendaCard(agenda, scope)
-                    if (profileId != null && subscriptions != null) SubscriptionCard(subscriptions, scope)
+                    if (profileId != null && subscriptions != null) {
+                        // The confirmed plan is shared: Estadísticas follows a change of plan at once (#92).
+                        var plan by remember(profileId) { mutableStateOf<es.teloarreglo.subscription.Plan?>(null) }
+                        var plansSignal by remember { mutableIntStateOf(0) }
+                        if (statistics != null) StatisticsCard(statistics, plan, onPlans = { plansSignal++ })
+                        SubscriptionCard(subscriptions, scope, openSignal = plansSignal, onPlanChanged = { plan = it })
+                    }
                 } else Card(
                     colors = CardDefaults.cardColors(containerColor = TeloTheme.extended.card),
                     shape = MaterialTheme.shapes.extraLarge,

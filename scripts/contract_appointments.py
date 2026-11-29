@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Real Auth/PostgREST appointment request/proposal contract (#20). Disposable fixtures on loopback ONLY."""
+"""Real Auth/PostgREST appointment request/proposal contract (#20, tipo de problema #104). Disposable fixtures on
+loopback ONLY."""
 import argparse
 import json
 import os
@@ -16,7 +17,7 @@ CONCEJO = "33995"  # Synthetic code, never a real concejo.
 # Every readable column of public.appointments; address, latitude and longitude are not (#38).
 APPOINTMENT_COLUMNS = ("id,conversation_id,profile_id,client_id,professional_id,request_id,problem,requested_start,"
                        "requested_end,version,stage,created_at,area_lat,area_lng,area_radius_m,area_ine_code,"
-                       "location_shared_at")
+                       "location_shared_at,problem_type")
 
 
 class AppointmentContract(unittest.TestCase):
@@ -99,6 +100,29 @@ class AppointmentContract(unittest.TestCase):
         code, public = api.request(f"/rest/v1/approved_profiles?profile_id=eq.{profile_id}", method="GET")
         self.assertNotIn("Calle Ficticia", json.dumps(public))
 
+    def test_request_with_problem_type_and_recommendation_facts(self):
+        # #104: optional p_problem_type from the catalogue, of one of the profile trades; facts for the service role.
+        # Runs after the test above (alphabetical order), which counts the client's appointment events.
+        code, conversation = api.request("/rest/v1/rpc/open_conversation", {"p_profile_id": profile_id}, tokens[0])
+        self.assertEqual(code, 200)
+        request = {"p_conversation_id": conversation["id"], "p_request_id": str(uuid.uuid4()),
+                   "p_problem": "Gotea el sifón", "p_start": "2030-02-15T10:00:00Z", "p_end": "2030-02-15T12:00:00Z",
+                   "p_address": "Calle Ficticia 1, 3ºB", "p_lat": 43.05, "p_lng": -5.95,
+                   "p_problem_type": "plumbing.leak"}
+        code, appointment = api.request("/rest/v1/rpc/request_appointment", request, tokens[0])
+        self.assertEqual((code, appointment["problem_type"]), (200, "plumbing.leak"), appointment)
+        code, rows = api.request(f"/rest/v1/appointments?select=problem_type&id=eq.{appointment['id']}",
+                                 token=tokens[1], method="GET")
+        self.assertEqual((code, rows), (200, [{"problem_type": "plumbing.leak"}]))
+        for wrong in ("painting.rooms", "plumbing.unknown"):  # invalid_problem_type
+            code, _ = api.request("/rest/v1/rpc/request_appointment",
+                                  dict(request, p_request_id=str(uuid.uuid4()), p_problem_type=wrong), tokens[0])
+            self.assertEqual(code, 400)
+        facts = {"p_profile_ids": [profile_id], "p_problem_type": "plumbing.leak"}
+        self.assertIn(api.request("/rest/v1/rpc/recommendation_facts", facts, tokens[0])[0], (401, 403))
+        code, rows = admin.request("/rest/v1/rpc/recommendation_facts", facts, config["SERVICE_ROLE_KEY"])
+        self.assertEqual((code, rows), (200, [{"profile_id": profile_id, "rating": None, "review_count": 0,
+                                                "experience": 0}]))
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

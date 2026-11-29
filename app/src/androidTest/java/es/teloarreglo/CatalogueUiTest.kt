@@ -114,8 +114,9 @@ class CatalogueUiTest {
         screenshot("catalogue-profile")
         compose.onNodeWithTag("profile_detail").performScrollToNode(hasTestTag("profile_languages"))
         compose.onNodeWithTag("profile_languages").assertIsDisplayed()
-        compose.onNodeWithTag("profile_detail").performScrollToNode(hasText("+34 000 000 014"))
-        compose.onNodeWithText("+34 000 000 014").assertIsDisplayed()
+        compose.onNodeWithTag("profile_detail").performScrollToNode(hasText("+34 000 00 00 14", substring = true))
+        // #87: the public phone is spaced as «+34 XXX XX XX XX».
+        compose.onNodeWithText("+34 000 00 00 14", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("profile_detail").performScrollToNode(hasTestTag("reference_prices"))
         compose.onNodeWithTag("reference_prices").assertIsDisplayed()
         compose.onNodeWithTag("profile_detail").performScrollToNode(hasText("Visita de valoración"))
@@ -163,7 +164,7 @@ class CatalogueUiTest {
         compose.onNodeWithTag("chat_contact").assertIsDisplayed()
         compose.onNodeWithTag("profile_detail").performScrollToNode(hasText("Cambio de grifería"))
         compose.onNodeWithTag("chat_contact").assertIsDisplayed()
-        compose.onNodeWithTag("profile_detail").performScrollToNode(hasText("+34 000 000 014"))
+        compose.onNodeWithTag("profile_detail").performScrollToNode(hasText("+34 000 00 00 14", substring = true))
         compose.onNodeWithTag("chat_contact").assertIsDisplayed().performClick()
         assertEquals(plumber.id, contacted)
     }

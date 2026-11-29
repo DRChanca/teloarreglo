@@ -29,6 +29,7 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.compose.auth.ComposeAuth
 import io.github.jan.supabase.compose.auth.composeAuth
 import io.github.jan.supabase.compose.auth.googleNativeLogin
@@ -113,6 +114,9 @@ class TeloarregloApplication : Application() {
     val appointments: Appointments? by lazy { client?.let(::SupabaseAppointments) }
     /** Incidents and private evidence of appointments (#26). */
     val incidents: es.teloarreglo.appointments.Incidents? by lazy { client?.let { es.teloarreglo.appointments.SupabaseIncidents(it) } }
+    val warrantyClaims: es.teloarreglo.appointments.WarrantyClaims? by lazy {
+        client?.let { es.teloarreglo.appointments.SupabaseWarrantyClaims(it) }
+    }
     /** Reviews of performed appointments and the public ones of a profile (#28). */
     val reviews: es.teloarreglo.appointments.Reviews? by lazy { client?.let { es.teloarreglo.appointments.SupabaseReviews(it) } }
     /** The professional's single agenda (#21); confirmations reserve through it on the server. */
@@ -140,6 +144,28 @@ class TeloarregloApplication : Application() {
     val arrivals: es.teloarreglo.appointments.Arrivals? by lazy { client?.let { es.teloarreglo.appointments.SupabaseArrivals(it) } }
     /** Simulated optional subscription (#33); never charges. */
     val subscriptions: es.teloarreglo.subscription.Subscriptions? by lazy { client?.let { es.teloarreglo.subscription.SupabaseSubscriptions(it) } }
+    /** Ajustes › Estadísticas (#92): Estadísticas and Analíticas del negocio of the own profile. */
+    val statistics: es.teloarreglo.statistics.StatisticsSource? by lazy { client?.let { es.teloarreglo.statistics.SupabaseStatistics(it) } }
+    /** Asistente of Pro Asistente (#92): drafts through the Edge Function `assistant-draft`, never sent by itself. */
+    val assistant: es.teloarreglo.assistant.Assistant? by lazy {
+        client?.let { c ->
+            es.teloarreglo.assistant.HttpAssistant(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, HttpClient(OkHttp),
+                token = { c.auth.currentAccessTokenOrNull() }, quotaReader = { es.teloarreglo.assistant.readAssistantQuota(c) })
+        }
+    }
+    /** Avelino (#108): turns through the Edge Function `avelino`; the Consulta, quota and photos through Supabase. */
+    val avelino: es.teloarreglo.avelino.Avelino? by lazy {
+        client?.let { c ->
+            // Up to 25 s per call to Claude on the server, plus the search: more than OkHttp's default 10 s.
+            val http = HttpClient(OkHttp) { engine { config { readTimeout(45, java.util.concurrent.TimeUnit.SECONDS) } } }
+            es.teloarreglo.avelino.HttpAvelino(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, http,
+                token = { c.auth.currentAccessTokenOrNull() }, store = es.teloarreglo.avelino.SupabaseAvelinoStore(c))
+        }
+    }
+    /** Confirmación de visita (#92): the client's answer to «¿Estarás en casa?». */
+    val visitConfirmations: es.teloarreglo.appointments.VisitConfirmations? by lazy {
+        client?.let { es.teloarreglo.appointments.SupabaseVisitConfirmations(it) }
+    }
     /** Nearby search through the public Edge Function; null without configuration. */
     val search: ProfessionalSearch? by lazy {
         client?.let { HttpProfessionalSearch(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, HttpClient(OkHttp)) }
@@ -158,6 +184,11 @@ class TeloarregloApplication : Application() {
 
     /** Search options from Ajustes (#61), such as showing the map with the results. */
     val searchPreferences: SearchPreferences by lazy { SearchPreferences(getSharedPreferences("search", MODE_PRIVATE)) }
+    /** What each account last saw of each conversation's appointments (#87): fingerprints only, on this phone. */
+    val bannerPulse: es.teloarreglo.appointments.BannerPulse by lazy {
+        es.teloarreglo.appointments.BannerPulse(
+            es.teloarreglo.appointments.PreferencesSeenBanners(getSharedPreferences("seen_banners", MODE_PRIVATE)))
+    }
 
     /** The person's own name (#40), asked once if the account has none; null without configuration. */
     val accountNameSession: es.teloarreglo.identity.AccountNameSession? by lazy {

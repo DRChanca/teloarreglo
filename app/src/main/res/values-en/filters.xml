@@ -11,6 +11,13 @@
     <string name="filters_rating">Minimum rating</string>
     <string name="filters_rating_any">Any</string>
     <string name="filters_rating_min">%1$d★ or more</string>
+    <string name="filters_response">Response time</string>
+    <string name="filters_response_any">Any</string>
+    <string name="filters_response_instant">Instantly</string>
+    <string name="filters_response_under_30m">Under 30 min</string>
+    <string name="filters_response_under_1h">Under 1 h</string>
+    <string name="filters_response_under_3h">Under 3 h</string>
+    <string name="filters_response_same_day">Within the day</string>
     <string name="filters_reset">Reset</string>
     <plurals name="filters_apply">
         <item quantity="one">Show %d professional</item>

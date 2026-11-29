@@ -72,3 +72,31 @@ La misma regla está en el servidor (`private.normalize_contact_phone`) y en la 
 - pgTAP: `supabase/tests/contact_phones.test.sql`.
 - Kotlin: `ContactPhoneEditorTest` (edición en Ajustes, #78), `ContactPhoneTest` (formato, RPC, sesión y orden de los pasos) y `ContactPhoneUiTest`
   (pantalla del paso y tarjeta de Ajustes).
+
+## Prefijo con bandera y formato — #87
+
+Solo cambia cómo se escribe y se muestra el número; el contrato de arriba (E.164, `set_contact_phone`,
+`normalizeContactPhone`) no cambia y no hay migración.
+
+- `identity/PhoneNumbers.kt`:
+  - `PHONE_COUNTRIES`: países del selector (España primero, por defecto), con bandera (emoji a partir del
+    código ISO), prefijo, agrupado de dígitos y si se marca un 0 de más dentro del país. Los prefijos no
+    empiezan unos por otros, así que un número vuelve a un único país; +1 y +7 tienen una sola entrada.
+  - `formatPhone(raw)`: `+34 612 34 56 78` para España; para el resto, el prefijo y el agrupado del país
+    (`+1 415 555 2671`, `+33 6 12 34 56 78`) o, si no tiene uno propio, de tres en tres terminando en pares.
+    Un prefijo fuera de la lista se muestra en E.164 y un texto que no es un teléfono, tal cual.
+  - `parsePhoneInput` / `PhoneInput`: la pantalla guarda un único texto (`+34612345678`); el campo lo separa en
+    país y dígitos nacionales. Un texto sin `+` se toma como español. Pegar un número con `+` elige su país.
+  - `contactPhoneToSave(typed)`: el E.164 que se envía. Aplica `normalizeContactPhone` y, además, con España
+    elegida exige 9 dígitos empezando por 6, 7, 8 o 9, y en los países marcados quita el 0 inicial que se
+    marca dentro del país (`+44 07700…` → `+447700…`; Italia lo conserva). Es más estricto que el servidor,
+    nunca más permisivo.
+- `ContactPhoneField`: a la izquierda del número, la bandera y el prefijo (España +34 por defecto); al
+  pulsarlos se abre la lista de países, con nombre en el idioma de la app. Los dígitos se espacian mientras
+  se escriben (`612 34 56 78`) sin mover el cursor. Descripciones para TalkBack: «Prefijo: España, +34» y
+  «cambiar el país».
+- El teléfono se muestra con `formatPhone` en Ajustes › Cuenta, en el botón «Llamar» de la cita confirmada y
+  en el del perfil público del profesional (su teléfono público se formatea si es un número válido; si no,
+  se muestra como está escrito). El marcador recibe siempre los dígitos sin espacios (`dialUri`).
+- Pruebas: `PhoneNumbersTest` (formato, países, separación, cursor y valor enviado) y `ContactPhoneUiTest`
+  (selector de país).

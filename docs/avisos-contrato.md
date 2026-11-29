@@ -179,3 +179,27 @@ En Android, `TeloMessagingService`:
 - En cualquier otro caso muestra la notificación, también con la app en primer plano.
 - Con un push de mensaje marca la conversación como entregada (`mark_conversation_delivered`), así quien escribe
   ve el doble check gris.
+
+## Confirmación de visita — #92
+
+Migración `20261129200300_visit_confirmation.sql`; pgTAP `visit_confirmation.test.sql`. Mismo reloj que el aviso para
+llamar (`private.run_call_notices`, cada minuto); no hace falta otra tarea de Cron.
+
+- Debida: cita confirmada cuyo inicio actual está en los próximos 120 minutos y cuyo profesional tiene Pro Asistente
+  en ese momento (`private.plan_at_least`). Si se confirma con menos margen, sale en la siguiente pasada. Aviso
+  `visit_confirmation` para el **cliente**, payload `{appointment_id, conversation_id, starts_at}`.
+- `public.visit_confirmations(appointment_id, starts_at, asked_at, answer, answered_at)`: los participantes solo ven la
+  pregunta del inicio actual (RLS), así que tras un cambio de hora la respuesta anterior deja de verse y la siguiente
+  pasada dentro de las dos horas vuelve a preguntar por la nueva hora. La app la lee incrustada en `appointments`
+  (`visit_confirmations(*)`).
+- `public.answer_visit_confirmation(p_appointment_id, p_answer 'yes'|'late'|'reschedule') → jsonb` (`authenticated`,
+  solo el cliente; se puede cambiar hasta el inicio). Errores: `42501 permission_denied`, `22023 invalid_choice`,
+  `PT409 visit_confirmation_unavailable` (sin pregunta abierta para el inicio actual, comenzada, cancelada o el
+  profesional ya no tiene Pro Asistente).
+- Aviso para llamar: si la respuesta del inicio actual es `yes` y se dio al menos una hora antes, el profesional recibe
+  `client_confirmed` («El cliente confirmó») **en lugar de** `call_client`. Sin respuesta, con `late`, `reschedule` o un
+  «Sí» tardío, sale el aviso para llamar de siempre. Gratis y Pro: sin cambios. El plan se comprueba también en ese
+  momento: si el profesional ha bajado de Pro Asistente, un «Sí» anterior ya no sustituye el aviso para llamar.
+- Android: `VisitConfirmationBlock` en la tarjeta de la cita (cliente: Sí / Llego tarde / Cambiar hora, que además
+  abre el flujo de cambio de cita existente; profesional: la respuesta). Temas `VISIT_CONFIRMATION` y
+  `CLIENT_CONFIRMED`. Textos `visit_*`, `notices_topic_visit_confirmation`, `notices_topic_client_confirmed`.

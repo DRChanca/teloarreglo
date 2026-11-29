@@ -25,9 +25,9 @@ insert into public.approved_profiles(profile_id,name,description,trades,services
  ('10000000-0000-0000-0000-000000004904','Zapatero D','Ficticio',array['painting'],array['Paredes'],
   '[]',array['es'],'+34 000 000 494');
 -- C is an active subscriber; D subscribes but has no approved coverage, so it is never featured.
-insert into private.subscription_simulations(profile_id, active) values
- ('10000000-0000-0000-0000-000000004903', true),
- ('10000000-0000-0000-0000-000000004904', true);
+insert into private.subscription_simulations(profile_id, plan) values
+ ('10000000-0000-0000-0000-000000004903', 'pro'),
+ ('10000000-0000-0000-0000-000000004904', 'pro');
 
 set local role anon;
 select is((select array_agg(c.name order by c.ordinality) from public.catalogue() with ordinality c),
@@ -49,7 +49,7 @@ select is((select array[business_lat::text, cover_path] from public.catalogue(nu
  array[null::text, null::text], 'public columns added earlier are still returned');
 
 reset role;
-update private.subscription_simulations set active = false where profile_id = '10000000-0000-0000-0000-000000004903';
+update private.subscription_simulations set plan = 'free' where profile_id = '10000000-0000-0000-0000-000000004903';
 set local role authenticated;
 select is((select array_agg(c.name order by c.ordinality) from public.catalogue() with ordinality c),
  array['Albañil A','Electricista B','Fontanero C','Zapatero D'],

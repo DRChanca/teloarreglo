@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import es.teloarreglo.identity.formatPhone
 
 /**
  * `tel:` URI for [phone] as typed by a person: keeps the digits and a leading `+`, drops spaces, dashes, dots and
@@ -52,12 +53,13 @@ fun openDialUri(context: Context, uri: String): Boolean {
     }
 }
 
-/** «Llamar» button showing [phone]; opens the dialer and explains when the device has none. */
+/** «Llamar» button showing [phone] spaced as «+34 612 34 56 78» (#87); opens the dialer and explains when the device has none. */
 @Composable
 fun CallButton(phone: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var failed by remember { mutableStateOf(false) }
-    val description = stringResource(R.string.call_description, phone)
+    val shown = formatPhone(phone)
+    val description = stringResource(R.string.call_description, shown)
     Column(modifier) {
         OutlinedButton(
             onClick = { failed = !openDialer(context, phone) },
@@ -68,7 +70,7 @@ fun CallButton(phone: String, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.call_button))
             Spacer(Modifier.width(8.dp))
-            Text(phone)
+            Text(shown)
         }
         if (failed) Text(stringResource(R.string.call_no_app), color = MaterialTheme.colorScheme.error,
             modifier = Modifier.testTag("call_no_app"))

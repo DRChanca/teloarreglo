@@ -18,6 +18,8 @@ import kotlin.coroutines.coroutineContext
 
 const val PHOTO_MAX_SIDE = 1600
 const val PHOTO_MAX_BYTES = 2 * 1024 * 1024
+/** Photos for Avelino (#108): the longer side Claude reads without resizing again. */
+const val AVELINO_PHOTO_MAX_SIDE = 1568
 
 /** A new compressed copy; the picked original is only read, never written. */
 class PreparedPhoto(override val bytes: ByteArray, val width: Int, val height: Int) : PreparedAttachment {
@@ -34,13 +36,13 @@ fun photoFormat(header: ByteArray): String? = when {
     else -> null
 }
 
-/** Longer side at most [PHOTO_MAX_SIDE]; smaller images keep their size (never enlarged). */
-fun photoSize(width: Int, height: Int): Pair<Int, Int> {
+/** Longer side at most [maxSide]; smaller images keep their size (never enlarged). */
+fun photoSize(width: Int, height: Int, maxSide: Int = PHOTO_MAX_SIDE): Pair<Int, Int> {
     val longest = maxOf(width, height)
-    if (longest <= PHOTO_MAX_SIDE) return width to height
-    val scale = PHOTO_MAX_SIDE.toDouble() / longest
-    return Math.round(width * scale).toInt().coerceIn(1, PHOTO_MAX_SIDE) to
-        Math.round(height * scale).toInt().coerceIn(1, PHOTO_MAX_SIDE)
+    if (longest <= maxSide) return width to height
+    val scale = maxSide.toDouble() / longest
+    return Math.round(width * scale).toInt().coerceIn(1, maxSide) to
+        Math.round(height * scale).toInt().coerceIn(1, maxSide)
 }
 
 /** A JPEG copy that fits [PHOTO_MAX_BYTES], with the dimensions it was encoded at. */
@@ -76,11 +78,11 @@ private fun openSource(resolver: ContentResolver, uri: Uri): InputStream =
 
 /**
  * Decodes JPEG/PNG of any size with bounded memory, streaming from [uri] (bounds first,
- * then a sampled decode), applies EXIF orientation, scales to [PHOTO_MAX_SIDE], flattens
+ * then a sampled decode), applies EXIF orientation, scales to [maxSide], flattens
  * transparency on white and writes a fresh JPEG with no EXIF/location that always fits
  * [PHOTO_MAX_BYTES]. Cancellable between steps. Fails only with UNSUPPORTED.
  */
-suspend fun preparePhoto(resolver: ContentResolver, uri: Uri): PreparedPhoto = withContext(Dispatchers.Default) {
+suspend fun preparePhoto(resolver: ContentResolver, uri: Uri, maxSide: Int = PHOTO_MAX_SIDE): PreparedPhoto = withContext(Dispatchers.Default) {
     val (bounds, options) = withContext(Dispatchers.IO) {
         val header = openSource(resolver, uri).use { input ->
             val buffer = ByteArray(8)
@@ -98,7 +100,7 @@ suspend fun preparePhoto(resolver: ContentResolver, uri: Uri): PreparedPhoto = w
         openSource(resolver, uri).use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ChatAttachmentException(AttachmentFailure.UNSUPPORTED)
         val options = BitmapFactory.Options().apply { inSampleSize = 1 }
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (options.inSampleSize * 2) >= PHOTO_MAX_SIDE) {
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (options.inSampleSize * 2) >= maxSide) {
             options.inSampleSize *= 2
         }
         bounds to options
@@ -118,7 +120,7 @@ suspend fun preparePhoto(resolver: ContentResolver, uri: Uri): PreparedPhoto = w
             if (rotated !== bitmap) { bitmap.recycle(); bitmap = rotated }
         }
         coroutineContext.ensureActive()
-        val (width, height) = photoSize(bitmap.width, bitmap.height)
+        val (width, height) = photoSize(bitmap.width, bitmap.height, maxSide)
         val target = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(target).apply {
             drawColor(Color.WHITE)

@@ -63,6 +63,8 @@ fun CatalogueScreen(
     showMap: Boolean = false,
     /** Closes [initialProfileId] when it was opened from another tab; null closes it into the list. */
     onCloseProfile: (() -> Unit)? = null,
+    /** Entry to Avelino (#112): the logo at the right of the header, over the list; null hides it. */
+    avelinoAction: (@Composable () -> Unit)? = null,
 ) {
     // With the app's search (#59) the trade is kept there, so returning to the tab neither loses nor repeats it.
     val savedTrade = rememberSaveable { mutableStateOf<String?>(null) }
@@ -130,7 +132,7 @@ fun CatalogueScreen(
             else -> null
         }
     }
-    // As the sheet's «Restablecer»: trade, distance and rating go back to their defaults; the text stays.
+    // As the sheet's «Restablecer»: trade, distance, rating and response time go back to their defaults; the text stays.
     val resetFilters: () -> Unit = { trade = null; filters = SearchFilters() }
     val catalogueWaiting = loading || completedRequest != request
     // The concejo the search is about, for «No suele trabajar en …» on the profile.
@@ -149,7 +151,8 @@ fun CatalogueScreen(
                     }
                 } else {
                     Text("teloarreglo", color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleLarge)
+                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    avelinoAction?.invoke()
                 }
             }
             if (selected == null) {
