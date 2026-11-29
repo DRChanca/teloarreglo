@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import es.teloarreglo.home.HomeAddress
@@ -32,7 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Search filters (#52): trade, maximum distance and minimum rating, applied on the device over the ordered
+ * Search filters (#52): trade, maximum distance, minimum rating and response time (#87), applied on the device over the ordered
  * list. Fakes replace only the remote search, the catalogue and the GPS, as in [SearchUiTest].
  */
 class SearchFiltersUiTest {
@@ -108,7 +109,24 @@ class SearchFiltersUiTest {
 
     private fun openFilters() = compose.onNodeWithTag("filters_open").performClick()
 
-    private fun apply() = compose.onNodeWithTag("filters_apply").performClick()
+    private fun apply() = compose.onNodeWithTag("filters_apply").performScrollTo().performClick()
+
+    @Test fun aResponseTimeLimitKeepsTheFastOnesAndCountsAsAFilter() {
+        // #87: «near» answers at once, «edge» in under 3 h; the rest have no data and leave with a limit.
+        show(search = FakeSearch(SearchOutcome.Found(oviedo, listOf(
+            NearbyResult("featured", 12000, featured = true), NearbyResult("near", 1000, responseBand = "instant"),
+            NearbyResult("edge", 5000, responseBand = "under_3h"), NearbyResult("beyond", 5500),
+        ))))
+        waitFor("nearby_distance_edge")
+        openFilters()
+        compose.onNodeWithTag("filters_response_under_1h").performScrollTo().performClick()
+        compose.onNodeWithTag("filters_response_under_1h").assertIsSelected()
+        apply()
+        present("near")
+        none("profile_edge")
+        none("profile_featured")
+        compose.onNodeWithTag("filters_open").assertTextEquals(text(R.string.filters_button_active, 1))
+    }
 
     @Test fun aMaximumDistanceComparesTheBandShownOnTheCard() {
         show()
@@ -141,7 +159,7 @@ class SearchFiltersUiTest {
         present("unrated")
         none("profile_nowhere")
         openFilters()
-        compose.onNodeWithTag("filters_reset").performClick()
+        compose.onNodeWithTag("filters_reset").performScrollTo().performClick()
         apply()
         present("nowhere")
     }

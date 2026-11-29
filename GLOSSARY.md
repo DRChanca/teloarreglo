@@ -92,7 +92,7 @@ _Evitar_: seguimiento, tracking, zona de llegada
 
 **Búsqueda**:
 La única forma de encontrar profesionales: perfiles aprobados filtrados por
-oficio, texto, distancia máxima y valoración mínima, con los destacados de la
+oficio, texto, distancia máxima, valoración mínima y tiempo de respuesta, con los destacados de la
 zona primero y el resto por cercanía al punto de búsqueda.
 _Evitar_: Cerca de mí, búsqueda por proximidad, catálogo (como pantalla distinta)
 

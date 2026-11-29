@@ -11,6 +11,13 @@
     <string name="filters_rating">Mindestbewertung</string>
     <string name="filters_rating_any">Beliebig</string>
     <string name="filters_rating_min">%1$d★ oder mehr</string>
+    <string name="filters_response">Antwortzeit</string>
+    <string name="filters_response_any">Beliebig</string>
+    <string name="filters_response_instant">Sofort</string>
+    <string name="filters_response_under_30m">Unter 30 Min.</string>
+    <string name="filters_response_under_1h">Unter 1 Std.</string>
+    <string name="filters_response_under_3h">Unter 3 Std.</string>
+    <string name="filters_response_same_day">Am selben Tag</string>
     <string name="filters_reset">Zurücksetzen</string>
     <plurals name="filters_apply">
         <item quantity="one">%d Fachkraft ansehen</item>

@@ -32,6 +32,15 @@ internal val distanceSteps = listOf(2, 5, 10, 25, 50, null)
 internal val ratingSteps = listOf(null, 3, 4)
 
 /**
+ * Options of «Tiempo de respuesta» (#87): the slowest band accepted, from the fastest; null is «Cualquiera», the
+ * default. «Suele tardar más de un día» is never a limit: choosing it would leave everybody with data.
+ */
+internal val responseSteps = listOf(null, "instant", "under_30m", "under_1h", "under_3h", "same_day")
+
+/** Bands of the server from the fastest to the slowest (same order as `private.response_band`). */
+private val responseOrder = listOf("instant", "under_30m", "under_1h", "under_3h", "same_day", "over_day")
+
+/**
  * Search filters of the session (#52). Only the device applies them, over the list already ordered by the
  * server (ADR 0001); they remove profiles and never change the order. The trade lives apart: the server asks
  * for it, and the chips and the sheet share it.
@@ -41,24 +50,38 @@ internal data class SearchFilters(
     val maxDistanceKm: Int? = null,
     /** «Valoración mínima» in stars, one of [ratingSteps]; null is «Cualquiera». */
     val minRating: Int? = null,
+    /** «Tiempo de respuesta» (#87): the slowest band accepted, one of [responseSteps]; null is «Cualquiera». */
+    val maxResponseBand: String? = null,
 )
+
+/**
+ * Whether a «Tiempo de respuesta» [band] is as fast as [limit] or faster. Without a limit everything passes;
+ * with one, a profile without data (or with a band this app does not know) does not, as with the rating.
+ */
+internal fun respondsWithin(band: String?, limit: String?): Boolean {
+    if (limit == null) return true
+    val rank = responseOrder.indexOf(band)
+    return rank >= 0 && rank <= responseOrder.indexOf(limit)
+}
 
 /**
  * The rule of #52, input order kept:
  * - distance: the band (the one the card shows) within the limit; a row without a band (no registered
  *   location) does not pass an active limit; without a search point there are no bands and no limit;
- * - rating: the review average at least the minimum; a profile without reviews does not pass an active minimum.
+ * - rating: the review average at least the minimum; a profile without reviews does not pass an active minimum;
+ * - response time (#87): the band of the card ([SearchRow.responseBand]) within the limit; without data it does not pass.
  */
 internal fun List<SearchRow>.filteredBy(filters: SearchFilters, hasPoint: Boolean): List<SearchRow> = filter { row ->
     val maxDistanceM = filters.maxDistanceKm.takeIf { hasPoint }?.let { it * 1000 }
     val rating = row.profile.rating.takeIf { row.profile.reviewCount > 0 }
     (maxDistanceM == null || (row.bandM != null && row.bandM <= maxDistanceM)) &&
-        (filters.minRating == null || (rating != null && rating >= filters.minRating))
+        (filters.minRating == null || (rating != null && rating >= filters.minRating)) &&
+        respondsWithin(row.responseBand, filters.maxResponseBand)
 }
 
 /** Filters away from their default, the trade included; a distance limit counts only with a search point. */
 internal fun SearchFilters.activeCount(trade: String?, hasPoint: Boolean): Int =
-    listOfNotNull(trade, maxDistanceKm.takeIf { hasPoint }, minRating).size
+    listOfNotNull(trade, maxDistanceKm.takeIf { hasPoint }, minRating, maxResponseBand).size
 
 /**
  * «Filtros» bottom sheet: changes are provisional until «Ver N profesionales». [countFor] gives N for a trade
@@ -113,6 +136,14 @@ internal fun FiltersSheet(
                             else stringResource(R.string.filters_rating_min, stars)) })
                 }
             }
+            SheetSection(R.string.filters_response)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                responseSteps.forEach { band ->
+                    FilterChip(selected = draft.maxResponseBand == band, onClick = { draft = draft.copy(maxResponseBand = band) },
+                        modifier = Modifier.testTag("filters_response_${band ?: "any"}"),
+                        label = { Text(stringResource(responseStepLabel(band))) })
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.small), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { draftTrade = null; draft = SearchFilters() }, Modifier.testTag("filters_reset")) {
                     Text(stringResource(R.string.filters_reset))
@@ -133,10 +164,21 @@ private fun SheetSection(label: Int) {
 }
 
 /** Keeps the filters across a profile and back, and configuration changes; never in the account. Null stays null. */
-internal val SearchFiltersSaver = listSaver<SearchFilters, Int?>(
-    save = { listOf(it.maxDistanceKm, it.minRating) },
-    restore = { SearchFilters(maxDistanceKm = it[0], minRating = it[1]) },
+internal val SearchFiltersSaver = listSaver<SearchFilters, Any?>(
+    save = { listOf(it.maxDistanceKm, it.minRating, it.maxResponseBand) },
+    restore = { SearchFilters(maxDistanceKm = it[0] as Int?, minRating = it[1] as Int?, maxResponseBand = it.getOrNull(2) as String?) },
 )
+
+/** Chip of a «Tiempo de respuesta» option: «Cualquiera», «Al instante», «Menos de 30 min»… */
+@androidx.annotation.StringRes
+internal fun responseStepLabel(band: String?): Int = when (band) {
+    "instant" -> R.string.filters_response_instant
+    "under_30m" -> R.string.filters_response_under_30m
+    "under_1h" -> R.string.filters_response_under_1h
+    "under_3h" -> R.string.filters_response_under_3h
+    "same_day" -> R.string.filters_response_same_day
+    else -> R.string.filters_response_any
+}
 
 /** «Filtros», or «Filtros · N» with the number of filters away from their default (the trade counts). */
 @Composable

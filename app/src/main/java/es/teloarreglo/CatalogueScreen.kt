@@ -132,7 +132,7 @@ fun CatalogueScreen(
             else -> null
         }
     }
-    // As the sheet's «Restablecer»: trade, distance and rating go back to their defaults; the text stays.
+    // As the sheet's «Restablecer»: trade, distance, rating and response time go back to their defaults; the text stays.
     val resetFilters: () -> Unit = { trade = null; filters = SearchFilters() }
     val catalogueWaiting = loading || completedRequest != request
     // The concejo the search is about, for «No suele trabajar en …» on the profile.
