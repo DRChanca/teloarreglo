@@ -151,6 +151,13 @@ fotos; le recomienda profesionales de la búsqueda y le prepara la solicitud de
 cita, que siempre envía el cliente.
 _Evitar_: Asistente (reservado al del profesional), bot, chat de IA
 
+**Recomendación**:
+Los 3 perfiles que Avelino propone, ordenados en el servidor por la valoración
+ajustada (media como si el perfil tuviera además 3 reseñas de 4★) más la
+experiencia en el problema; ni el plan ni el destacado cuentan. Cada uno lleva
+su motivo, armado con datos reales.
+_Evitar_: ranking, sugerencia patrocinada
+
 **Consulta**:
 Conversación de un cliente con Avelino sobre un problema; tiene una abierta a la
 vez, que se cierra al empezar otra.
@@ -164,8 +171,8 @@ _Evitar_: reserva, encargo, petición de Avelino
 
 **Experiencia en el problema**:
 Citas cerradas de un perfil, con el trabajo reconocido, cuyo tipo de problema
-es el mismo; solo cuentan las solicitadas con Avelino. Avelino la pondera junto
-con la valoración al recomendar.
+es el mismo; solo cuentan las solicitadas con Avelino. Avelino la suma a la
+valoración al recomendar: 0,2 estrellas por cita, hasta 3.
 _Evitar_: experiencia (a secas), años de oficio, trabajos realizados
 
 **Tipo de problema**:
