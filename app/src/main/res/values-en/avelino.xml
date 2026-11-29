@@ -1,7 +1,5 @@
 <resources>
     <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
-    <string name="avelino_entry_title">Not sure who to call?</string>
-    <string name="avelino_entry_text">Tell Avelino about the problem, with photos if you like, and he will recommend professionals near your home.</string>
     <string name="avelino_entry_action">Talk to Avelino</string>
     <string name="avelino_entry_no_home_text">Avelino recommends professionals near your home. To talk to him, first tell us where your home is.</string>
     <string name="avelino_entry_no_home_action">Set my home</string>

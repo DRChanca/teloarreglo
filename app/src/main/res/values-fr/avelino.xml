@@ -1,7 +1,5 @@
 <resources>
     <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
-    <string name="avelino_entry_title">Vous ne savez pas qui appeler ?</string>
-    <string name="avelino_entry_text">Racontez le problème à Avelino, avec des photos si vous voulez, et il vous recommande des professionnels près de chez vous.</string>
     <string name="avelino_entry_action">Parler avec Avelino</string>
     <string name="avelino_entry_no_home_text">Avelino recommande des professionnels près de chez vous. Pour lui parler, indiquez d’abord où se trouve votre domicile.</string>
     <string name="avelino_entry_no_home_action">Indiquer mon domicile</string>

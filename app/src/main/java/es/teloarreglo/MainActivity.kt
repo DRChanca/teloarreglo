@@ -198,110 +198,123 @@ class MainActivity : AppCompatActivity() {
             // Back from a tab goes Home; at Home it leaves the app. Mandatory steps keep the system default.
             val mandatory = screen == MainScreen.NAME_STEP || screen == MainScreen.HOME_STEP || screen == MainScreen.PHONE_STEP
             BackHandler(enabled = !mandatory && nav.back() != null) { nav.back()?.let { nav = it } }
-            Scaffold(
-                // Each screen handles the system insets itself; the scaffold only reserves the bar.
-                contentWindowInsets = WindowInsets(0),
-                bottomBar = {
-                    if (screen.showsBar) MainBottomBar(nav.tab,
-                        unreadNotices = unreadNotices, onSelect = { nav = nav.open(it) })
-                },
-            ) { padding ->
-                Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-                    when (screen) {
-                        MainScreen.NAME_STEP -> key(connectedUser) {
-                            AccountNameScreen(nameSession!!, app.applicationScope,
-                                onSignOut = { app.applicationScope.launch { app.identity.signOut() } })
-                        }
-                        MainScreen.PHONE_STEP -> key(connectedUser) {
-                            ContactPhoneScreen(phoneSession!!, app.applicationScope,
-                                onSignOut = { app.applicationScope.launch { app.identity.signOut() } })
-                        }
-                        MainScreen.HOME_STEP, MainScreen.HOME_EDITOR -> key(connectedUser) {
-                            HomeAddressScreen(homeSession!!, app.addressAutocomplete,
-                                PinSource({ ensureLocationPermission() }, { currentLocation(this@MainActivity) },
-                                    mapsReady = deviceMapAvailability(this@MainActivity) == es.teloarreglo.search.MapAvailability.READY),
-                                app.applicationScope, required = mustGiveHome,
-                                onDone = { nav = nav.doneEditingHome() },
-                                onSignOut = { nav = nav.doneEditingHome(); app.applicationScope.launch { app.identity.signOut() } })
-                        }
-                        MainScreen.PROFILE_EDITOR -> app.professionalProfiles?.let { profiles ->
-                            ProfileEditorScreen(profiles, app.concejos, app.applicationScope,
-                                onBack = { nav = nav.back() ?: Navigation() },
-                                onStarted = { app.identity.restore() }, covers = app.covers, agenda = app.agenda,
-                                zones = app.workZones)
-                        }
-                        MainScreen.NOTICES -> key(connectedUser) {
-                            NoticesScreen(app.notices!!, app.push, connectedUser!!, app.applicationScope,
-                                askPermission = { ensureNotificationPermission() },
-                                onOpenConversation = { id ->
-                                    es.teloarreglo.notices.openNoticeConversation(id, { app.chat?.conversations() }, { it.id }) {
-                                        nav = Navigation().openFromNotice(it)
-                                    }
+            // The screen expanding from the Avelino logo (#112), drawn over everything until Avelino is open.
+            var avelinoReveal by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+            val animationsOn = rememberAnimationsOn()
+            Box {
+                Scaffold(
+                    // Each screen handles the system insets itself; the scaffold only reserves the bar.
+                    contentWindowInsets = WindowInsets(0),
+                    bottomBar = {
+                        if (screen.showsBar) MainBottomBar(nav.tab,
+                            unreadNotices = unreadNotices, onSelect = { nav = nav.open(it) })
+                    },
+                ) { padding ->
+                    Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                        when (screen) {
+                            MainScreen.NAME_STEP -> key(connectedUser) {
+                                AccountNameScreen(nameSession!!, app.applicationScope,
+                                    onSignOut = { app.applicationScope.launch { app.identity.signOut() } })
+                            }
+                            MainScreen.PHONE_STEP -> key(connectedUser) {
+                                ContactPhoneScreen(phoneSession!!, app.applicationScope,
+                                    onSignOut = { app.applicationScope.launch { app.identity.signOut() } })
+                            }
+                            MainScreen.HOME_STEP, MainScreen.HOME_EDITOR -> key(connectedUser) {
+                                HomeAddressScreen(homeSession!!, app.addressAutocomplete,
+                                    PinSource({ ensureLocationPermission() }, { currentLocation(this@MainActivity) },
+                                        mapsReady = deviceMapAvailability(this@MainActivity) == es.teloarreglo.search.MapAvailability.READY),
+                                    app.applicationScope, required = mustGiveHome,
+                                    onDone = { nav = nav.doneEditingHome() },
+                                    onSignOut = { nav = nav.doneEditingHome(); app.applicationScope.launch { app.identity.signOut() } })
+                            }
+                            MainScreen.PROFILE_EDITOR -> app.professionalProfiles?.let { profiles ->
+                                ProfileEditorScreen(profiles, app.concejos, app.applicationScope,
+                                    onBack = { nav = nav.back() ?: Navigation() },
+                                    onStarted = { app.identity.restore() }, covers = app.covers, agenda = app.agenda,
+                                    zones = app.workZones)
+                            }
+                            MainScreen.NOTICES -> key(connectedUser) {
+                                NoticesScreen(app.notices!!, app.push, connectedUser!!, app.applicationScope,
+                                    askPermission = { ensureNotificationPermission() },
+                                    onOpenConversation = { id ->
+                                        es.teloarreglo.notices.openNoticeConversation(id, { app.chat?.conversations() }, { it.id }) {
+                                            nav = Navigation().openFromNotice(it)
+                                        }
+                                    },
+                                    onOpenAccount = { nav = nav.open(Tab.ACCOUNT) },
+                                    onBack = { nav = Navigation() })
+                            }
+                            MainScreen.CHATS, MainScreen.CONVERSATION -> key(connectedUser) {
+                                ChatRoute(app.chat!!, connectedUser!!, nav.contactProfile, nav.conversation,
+                                    onOpened = { nav = nav.openConversation(it) },
+                                    onBack = { nav = nav.back() ?: Navigation() },
+                                    appointmentsSlot = app.appointments?.let { appointments -> { conversation ->
+                                        AppointmentsPanel(appointments, connectedUser, conversation, app.applicationScope,
+                                            PinSource({ ensureLocationPermission() }, { currentLocation(this@MainActivity) },
+                                                mapsReady = deviceMapAvailability(this@MainActivity) == es.teloarreglo.search.MapAvailability.READY,
+                                                home = home),
+                                            incidentTools = app.incidents?.let { IncidentTools(it, app.chatAttachments, app.warrantyClaims) },
+                                            reviews = app.reviews, zones = app.workZones, arrivals = app.arrivals,
+                                            assistant = app.assistant, visitConfirmations = app.visitConfirmations,
+                                            bannerPulse = app.bannerPulse)
+                                    } },
+                                    attachments = app.chatAttachments,
+                                    evidence = app.incidents?.let { remember(it) { ChatEvidenceLink(it, app.applicationScope) } },
+                                    onBrowse = { nav = nav.open(Tab.HOME) }, assistant = app.assistant)
+                            }
+                            MainScreen.ACCESS, MainScreen.EMAIL_LINK -> AccessScreen(app.identity, changeLanguage,
+                                onLeaveLink = {
+                                    // Clears the invalid-link error so the catalogue can be reached.
+                                    app.identity.dismiss()
+                                    nav = Navigation()
                                 },
-                                onOpenAccount = { nav = nav.open(Tab.ACCOUNT) },
-                                onBack = { nav = Navigation() })
-                        }
-                        MainScreen.CHATS, MainScreen.CONVERSATION -> key(connectedUser) {
-                            ChatRoute(app.chat!!, connectedUser!!, nav.contactProfile, nav.conversation,
-                                onOpened = { nav = nav.openConversation(it) },
-                                onBack = { nav = nav.back() ?: Navigation() },
-                                appointmentsSlot = app.appointments?.let { appointments -> { conversation ->
-                                    AppointmentsPanel(appointments, connectedUser, conversation, app.applicationScope,
-                                        PinSource({ ensureLocationPermission() }, { currentLocation(this@MainActivity) },
-                                            mapsReady = deviceMapAvailability(this@MainActivity) == es.teloarreglo.search.MapAvailability.READY,
-                                            home = home),
-                                        incidentTools = app.incidents?.let { IncidentTools(it, app.chatAttachments, app.warrantyClaims) },
-                                        reviews = app.reviews, zones = app.workZones, arrivals = app.arrivals,
-                                        assistant = app.assistant, visitConfirmations = app.visitConfirmations,
-                                        bannerPulse = app.bannerPulse)
+                                onProfile = { nav = nav.showProfile(it) },
+                                operationScope = app.applicationScope,
+                                googleAuth = app.googleAuth, profileReviews = app.profileReviews,
+                                subscriptions = app.subscriptions, statistics = app.statistics, agenda = app.agenda,
+                                nameSlot = nameSession?.let { session -> { AccountNameCard(session, app.applicationScope) } },
+                                phoneSlot = phoneSession?.let { session -> { ContactPhoneCard(session, app.applicationScope) } },
+                                homeSlot = homeSession?.let { session -> { HomeSummaryCard(session, onChange = { nav = nav.editHome() }) } },
+                                searchSlot = proximitySource?.let { source -> {
+                                    val proximity = rememberProximity(source, app.catalogue, app.searchSession?.trade?.value, app.searchSession)
+                                    if (proximity != null) SearchSettings(proximity, app.searchPreferences.showMap, app.searchPreferences::showMap)
                                 } },
-                                attachments = app.chatAttachments,
-                                evidence = app.incidents?.let { remember(it) { ChatEvidenceLink(it, app.applicationScope) } },
-                                onBrowse = { nav = nav.open(Tab.HOME) }, assistant = app.assistant)
+                                onEditProfile = app.professionalProfiles?.let { { nav = nav.editProfile() } })
+                            MainScreen.AVELINO -> key(connectedUser) {
+                                AvelinoRoute(app.avelino!!, connectedUser!!,
+                                    onBack = { nav = nav.back() ?: Navigation() },
+                                    onOpenSearch = { trade -> app.searchSession?.trade?.value = trade; nav = nav.open(Tab.HOME) },
+                                    onSetHome = { nav = nav.editHome() },
+                                    links = AvelinoLinks(app.catalogue, home,
+                                        onOpenProfile = { nav = nav.showProfileFromAvelino(it) },
+                                        onOpenConversation = { nav = nav.openConversation(it) }),
+                                    channels = app.chat?.let { chat -> app.appointments?.let { appointments -> app.chatAttachments?.let { attachments ->
+                                        { cached: (String) -> ByteArray? ->
+                                            es.teloarreglo.avelino.ChannelsOf(chat, appointments, attachments, app.avelino!!, cached) }
+                                    } } })
+                            }
+                            MainScreen.CATALOGUE -> CatalogueScreen(app.catalogue,
+                                initialProfileId = nav.profile, covers = app.covers, ownedProfileId = owner,
+                                onContact = { nav = nav.showProfile(it).contact(it) },
+                                // Opened from another tab (Cuenta): closing the profile returns there.
+                                onCloseProfile = if (nav.returnTo != null || nav.avelino) { { nav = nav.back() ?: Navigation() } } else null,
+                                reviews = app.reviews, searchSession = app.searchSession,
+                                showMap = app.searchPreferences.showMap,
+                                proximitySource = proximitySource,
+                                avelinoAction = app.avelino?.let { {
+                                    val entry = avelinoEntry(session)
+                                    AvelinoEntryButton(entry) { origin ->
+                                        // Only the Consulta opens with the expansion; signing in or the home go straight there.
+                                        if (entry == AvelinoEntry.READY && animationsOn) avelinoReveal = origin
+                                        else nav = nav.talkToAvelino(session)
+                                    }
+                                } })
                         }
-                        MainScreen.ACCESS, MainScreen.EMAIL_LINK -> AccessScreen(app.identity, changeLanguage,
-                            onLeaveLink = {
-                                // Clears the invalid-link error so the catalogue can be reached.
-                                app.identity.dismiss()
-                                nav = Navigation()
-                            },
-                            onProfile = { nav = nav.showProfile(it) },
-                            operationScope = app.applicationScope,
-                            googleAuth = app.googleAuth, profileReviews = app.profileReviews,
-                            subscriptions = app.subscriptions, statistics = app.statistics, agenda = app.agenda,
-                            nameSlot = nameSession?.let { session -> { AccountNameCard(session, app.applicationScope) } },
-                            phoneSlot = phoneSession?.let { session -> { ContactPhoneCard(session, app.applicationScope) } },
-                            homeSlot = homeSession?.let { session -> { HomeSummaryCard(session, onChange = { nav = nav.editHome() }) } },
-                            searchSlot = proximitySource?.let { source -> {
-                                val proximity = rememberProximity(source, app.catalogue, app.searchSession?.trade?.value, app.searchSession)
-                                if (proximity != null) SearchSettings(proximity, app.searchPreferences.showMap, app.searchPreferences::showMap)
-                            } },
-                            onEditProfile = app.professionalProfiles?.let { { nav = nav.editProfile() } })
-                        MainScreen.AVELINO -> key(connectedUser) {
-                            AvelinoRoute(app.avelino!!, connectedUser!!,
-                                onBack = { nav = nav.back() ?: Navigation() },
-                                onOpenSearch = { trade -> app.searchSession?.trade?.value = trade; nav = nav.open(Tab.HOME) },
-                                onSetHome = { nav = nav.editHome() },
-                                links = AvelinoLinks(app.catalogue, home,
-                                    onOpenProfile = { nav = nav.showProfileFromAvelino(it) },
-                                    onOpenConversation = { nav = nav.openConversation(it) }),
-                                channels = app.chat?.let { chat -> app.appointments?.let { appointments -> app.chatAttachments?.let { attachments ->
-                                    { cached: (String) -> ByteArray? ->
-                                        es.teloarreglo.avelino.ChannelsOf(chat, appointments, attachments, app.avelino!!, cached) }
-                                } } })
-                        }
-                        MainScreen.CATALOGUE -> CatalogueScreen(app.catalogue,
-                            initialProfileId = nav.profile, covers = app.covers, ownedProfileId = owner,
-                            onContact = { nav = nav.showProfile(it).contact(it) },
-                            // Opened from another tab (Cuenta): closing the profile returns there.
-                            onCloseProfile = if (nav.returnTo != null || nav.avelino) { { nav = nav.back() ?: Navigation() } } else null,
-                            reviews = app.reviews, searchSession = app.searchSession,
-                            showMap = app.searchPreferences.showMap,
-                            proximitySource = proximitySource,
-                            avelinoSlot = app.avelino?.let { {
-                                AvelinoEntryCard(avelinoEntry(session)) { nav = nav.talkToAvelino(session) }
-                            } })
                     }
+                }
+                avelinoReveal?.let { origin ->
+                    AvelinoReveal(origin, onCovered = { nav = nav.talkToAvelino(session) }, onFinished = { avelinoReveal = null })
                 }
             }
         } }

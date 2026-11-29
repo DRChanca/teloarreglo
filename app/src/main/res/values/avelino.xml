@@ -1,7 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Avelino (#108): entrada desde la Búsqueda y pantalla de la Consulta. -->
-    <string name="avelino_entry_title">¿No sabes a quién llamar?</string>
-    <string name="avelino_entry_text">Cuéntale el problema a Avelino, con fotos si quieres, y te recomienda profesionales cerca de tu casa.</string>
     <string name="avelino_entry_action">Hablar con Avelino</string>
     <string name="avelino_entry_no_home_text">Avelino recomienda profesionales cerca de tu casa. Para hablar con él, indica antes dónde está tu casa.</string>
     <string name="avelino_entry_no_home_action">Indicar mi casa</string>

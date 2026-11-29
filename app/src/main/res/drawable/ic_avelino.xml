@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avelino (#112): a worker in a hard hat with a wrench over the left shoulder and a hammer over the right; tinted by the theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Wrench, leaning out over the left shoulder. -->
+    <group android:pivotX="10" android:pivotY="22" android:rotation="-25">
+        <path
+            android:fillColor="@android:color/black"
+            android:pathData="M8.5,14.5h3v15.5h-3z" />
+        <path
+            android:fillColor="@android:color/black"
+            android:pathData="M5.5,12L5.5,7.5L8.3,7.5L8.3,10.8L11.7,10.8L11.7,7.5L14.5,7.5L14.5,12Q14.5,16 10,16Q5.5,16 5.5,12Z" />
+    </group>
+    <!-- Hammer, leaning out over the right shoulder. -->
+    <group android:pivotX="38" android:pivotY="22" android:rotation="25">
+        <path
+            android:fillColor="@android:color/black"
+            android:pathData="M36.5,13h3v17h-3z" />
+        <path
+            android:fillColor="@android:color/black"
+            android:pathData="M32,8.5h9.5l2,2.5l-2,2.5h-9.5z" />
+    </group>
+    <!-- Hard hat: dome and brim. -->
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M18,13.8A6,6 0,0 1,30 13.8Z" />
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M16.5,13.4h15v1.7h-15z" />
+    <!-- Head. -->
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M24,20.6m-4.5,0a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0" />
+    <!-- Shoulders. -->
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M13,40C13,31 17.5,26.6 24,26.6C30.5,26.6 35,31 35,40Z" />
+</vector>
