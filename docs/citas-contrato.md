@@ -36,7 +36,9 @@ sobre solicitudes ni propuestas; la reserva y su exclusión pertenecen a #21.
 
 - `request_appointment(p_conversation_id uuid, p_request_id uuid, p_problem text,
   p_start timestamptz, p_end timestamptz, p_address text, p_lat double precision,
-  p_lng double precision)` → fila de `appointments`.
+  p_lng double precision, p_problem_type text default null)` → fila de `appointments`.
+  `p_problem_type` (opcional, desde #104) es el tipo de problema; ver
+  [Tipo de problema](#tipo-de-problema-y-experiencia-en-el-problema--104).
   Solo el cliente de la conversación. Sin precio. Inicio futuro según la hora del
   servidor, fin posterior y como mucho 24 h. El punto debe estar en un concejo
   de Asturias (o a ≤ 250 m); si no, `22023 outside_area`. Hasta el 25-11-2026 debía estar en la zona de trabajo
@@ -68,6 +70,7 @@ Cada operación con efecto incrementa `appointments.version` y escribe un evento
 | 400 | 22023 | `invalid_appointment` / `invalid_proposal` | `INVALID` |
 | 400 | 22023 | `out_of_coverage` (`propose_change`/`accept_change`) / `outside_area` (`request_appointment`): fuera de Asturias desde el 25-11-2026 | `OUT_OF_COVERAGE` (a 25-11 solo traduce `out_of_coverage`) |
 | 400 | 22023 | `retry_conflict` | `RETRY_CONFLICT` |
+| 400 | 22023 | `invalid_problem_type` (`request_appointment`, desde #104) | `INVALID` (cae en «cualquier otro mensaje») |
 | 409 | PT409 | `stale_version` / `incompatible_state` | `STALE` |
 | 400 | cualquiera | cualquier otro mensaje (p. ej. un tipo inválido): también es un rechazo definitivo (#63) | `INVALID` |
 
@@ -1142,3 +1145,77 @@ select jobid, schedule, active from cron.job where jobname = 'arrival-clock';
 - Mapa del cliente (#84) y servicio del profesional (#85): usan las respuestas de arriba tal cual. El servicio
   llama a «volver a compartir» con cada elección nueva, pregunta después «estado de la ventana» y solo con `open` y sin
   `stopped` informa la posición. El mapa usa `age_s` más el tiempo transcurrido desde la lectura (reloj monotónico).
+
+## Tipo de problema y experiencia en el problema — #104
+
+Decisiones: [Tipo de problema de una cita para contar la experiencia en el problema](https://github.com/DRChanca/teloarreglo/issues/97)
+y [Fórmula de recomendación](https://github.com/DRChanca/teloarreglo/issues/98). Migración
+`20261129500000_problem_type.sql`.
+
+### Catálogo
+
+`private.problem_types() → text[]` es la única lista en SQL: 25 códigos `oficio.tipo`, sin valor «otro». La Edge
+Function de Avelino y Android (etiquetas) copian la misma lista.
+
+| Oficio | Código | Etiqueta |
+| --- | --- | --- |
+| Fontanería | `plumbing.leak` | Fugas y tuberías |
+| | `plumbing.toilet` | Cisternas y sanitarios |
+| | `plumbing.water_heater` | Calentador y agua caliente |
+| | `plumbing.drain` | Atascos y desagües |
+| Electricidad | `electrical.fault` | Averías y saltos del diferencial |
+| | `electrical.lighting` | Iluminación |
+| | `electrical.panel` | Cuadro e instalación |
+| Carpintería | `carpentry.doors` | Puertas y ajustes |
+| | `carpentry.furniture` | Armarios y muebles a medida |
+| | `carpentry.wood_floor` | Suelos de madera |
+| Pintura | `painting.rooms` | Pintar estancias |
+| | `painting.damp` | Humedades y manchas |
+| | `painting.textured_walls` | Gotelé y alisado |
+| | `painting.varnish` | Barnizado |
+| Albañilería | `masonry.bathroom` | Reforma de baño |
+| | `masonry.tiles` | Azulejos |
+| | `masonry.cracks` | Grietas y paredes |
+| | `masonry.small_works` | Pequeños trabajos de obra |
+| Mantenimiento general | `general.assembly` | Montaje y colgado |
+| | `general.blinds` | Persianas |
+| | `general.sealing` | Sellados y grifería |
+| Limpieza | `cleaning.post_construction` | Fin de obra |
+| | `cleaning.windows` | Cristales y exteriores |
+| | `cleaning.deep` | Vivienda a fondo |
+| | `cleaning.upholstery` | Tapicerías y alfombras |
+
+### Columna y solicitud
+
+- `appointments.problem_type text null`, con `appointments_problem_type_check` contra el catálogo. Legible por los
+  participantes como `problem`. Solo Avelino lo rellena; las citas manuales y las anteriores quedan en `null`.
+- `request_appointment(..., p_problem_type text default null)`: sin el parámetro (o con `null`) todo funciona como
+  antes. Con él: `22023 invalid_problem_type` si el código no está en el catálogo o si su oficio (la parte antes del
+  punto) no está entre los `trades` del perfil. El tipo forma parte de la idempotencia: la misma clave con otro tipo
+  (o sin él) da `retry_conflict`. La respuesta incluye `problem_type`.
+
+### Datos de recomendación (solo `service_role`)
+
+`public.recommendation_facts(p_profile_ids uuid[], p_problem_type text)` →
+`table(profile_id uuid, rating numeric, review_count integer, experience integer)`, ordenada por `profile_id`.
+
+- Una fila por perfil aprobado de la lista; los ids repetidos o desconocidos no añaden filas.
+- `rating` y `review_count` son los de `approved_profiles` (los de la tarjeta; `rating` es `null` sin reseñas).
+- `experience` = citas del perfil con ese tipo, `stage = 'completed'` y `private.review_eligibility(id) = 'enabled'`,
+  sin ventana de tiempo. Con `p_problem_type` `null` vale 0 para todos. Un código fuera del catálogo da
+  `22023 invalid_problem_type`.
+- `anon` y `authenticated` no pueden ejecutarla. La puntuación la calcula `recommend()` en la Edge Function.
+
+### Semilla de demostración
+
+Cada escenario de `scripts/demo_content.py` lleva `problem_type` y `scripts/demo_data.py` lo copia a la cita.
+`scripts/test_demo_data.py` comprueba que todos los tipos están en el catálogo (leído de la migración) y son del oficio
+del perfil, y que al menos en un caso la experiencia invierte el orden por valoración ajustada.
+
+### Comprobación
+
+```bash
+supabase db reset --local && supabase test db   # incluye problem_type.test.sql
+python3 scripts/contract_appointments.py --local
+(cd scripts && python3 -m unittest test_demo_data)
+```
