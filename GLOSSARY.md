@@ -152,9 +152,15 @@ cita, que siempre envía el cliente.
 _Evitar_: Asistente (reservado al del profesional), bot, chat de IA
 
 **Experiencia en el problema**:
-Citas realizadas por un profesional para problemas del mismo tipo; Avelino la
-pondera junto con la valoración al recomendar.
-_Evitar_: experiencia (a secas), años de oficio
+Citas cerradas de un perfil, con el trabajo reconocido, cuyo tipo de problema
+es el mismo; solo cuentan las solicitadas con Avelino. Avelino la pondera junto
+con la valoración al recomendar.
+_Evitar_: experiencia (a secas), años de oficio, trabajos realizados
+
+**Tipo de problema**:
+Cada una de las clases fijas de problema dentro de un oficio (fugas, atascos,
+persianas…) a la que Avelino asigna lo que cuenta el cliente.
+_Evitar_: categoría, subcategoría, servicio
 
 ## Perfil
 
