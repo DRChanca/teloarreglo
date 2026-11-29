@@ -302,7 +302,8 @@ def upcoming_visits(history, jobs, conversations):
         history.rows["public.appointments"].append({
             "id": aid, "conversation_id": cid, "profile_id": professional["profile_id"], "client_id": client["id"],
             "professional_id": professional["id"], "request_id": demo_id("request", aid), "problem": scenario["problem"],
-            "requested_start": ts(start), "requested_end": ts(end), "address": client["home"]["address"],
+            "problem_type": scenario["problem_type"], "requested_start": ts(start), "requested_end": ts(end),
+            "address": client["home"]["address"],
             "latitude": client["home"]["lat"], "longitude": client["home"]["lng"], "version": 2, "stage": "confirmed",
             "created_at": ts(contact + datetime.timedelta(minutes=2)), "location_shared_at": ts(confirmed),
             "started_at": None, "done_at": None, "reminder_due_at": None, "close_due_at": None, "completed_at": None,
@@ -357,7 +358,8 @@ def appointment(history, job, cid, scenario, start, end, requested, proposed, co
     row = {
         "id": aid, "conversation_id": cid, "profile_id": professional["profile_id"], "client_id": client["id"],
         "professional_id": professional["id"], "request_id": demo_id("request", aid), "problem": scenario["problem"],
-        "requested_start": ts(start), "requested_end": ts(end), "address": client["home"]["address"],
+        "problem_type": scenario["problem_type"], "requested_start": ts(start), "requested_end": ts(end),
+        "address": client["home"]["address"],
         "latitude": client["home"]["lat"], "longitude": client["home"]["lng"], "version": 5, "stage": "completed",
         "created_at": ts(requested), "location_shared_at": ts(confirmed), "started_at": ts(started),
         "done_at": ts(done), "reminder_due_at": ts(done + datetime.timedelta(hours=24)),
