@@ -43,11 +43,15 @@ class SubscriptionContract(unittest.TestCase):
         self.assertNotEqual(api.request("/rest/v1/subscription_simulations?select=*", token=professional, method="GET")[0], 200)
 
         code, offer = rpc("my_subscription", {}, professional)
-        self.assertEqual((code, offer["price_cents"], offer["currency"], offer["period"]), (200, 500, "EUR", "month"))
+        prices = {plan["id"]: plan["price_cents"] for plan in offer["plans"]}
+        self.assertEqual((code, offer["plan"], offer["currency"], offer["period"]), (200, "free", "EUR", "month"))
+        self.assertEqual(prices, {"free": 0, "pro": 500, "assistant": 1500})
         self.assertEqual((offer["simulated"], offer["charged"], offer["featured_zones"]), (False, False, COVERAGE))
         code, active = rpc("simulate_subscription", {"p_active": True}, professional)
         self.assertEqual((code, active["simulated"], active["charged"]), (200, True, False))
         self.assertEqual(rpc("simulate_subscription", {"p_active": True}, professional)[1], active)
+        self.assertEqual(api.request(public, method="GET"), before)
+        self.assertEqual(rpc("set_my_plan", {"p_plan": "assistant"}, professional)[1]["plan"], "assistant")
         self.assertEqual(api.request(public, method="GET"), before)
         self.assertEqual(rpc("simulate_subscription", {"p_active": False}, professional)[1]["simulated"], False)
         self.assertEqual(api.request(public, method="GET"), before)
