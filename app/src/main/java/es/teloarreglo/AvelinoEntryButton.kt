@@ -52,12 +52,12 @@ fun AvelinoEntryButton(entry: AvelinoEntry, onClick: (Offset) -> Unit) {
     })
     IconButton(
         onClick = { onClick(centre) },
-        modifier = Modifier.size(52.dp).testTag("avelino_entry_action")
+        modifier = Modifier.size(60.dp).testTag("avelino_entry_action")
             .onGloballyPositioned { centre = it.boundsInRoot().center }
             .semantics { contentDescription = description },
     ) {
         Image(painterResource(R.drawable.avelino_logo), contentDescription = null,
-            Modifier.size(52.dp).clip(CircleShape))
+            Modifier.size(60.dp).clip(CircleShape))
     }
 }
 
