@@ -285,7 +285,7 @@ begin
 end;
 $$;
 
--- The fondo de Protección now, in cents. Shared with the revenue dashboard (#93).
+-- The fondo de Protección now, in cents. Shared with the Cuadro de ingresos (#93).
 create function private.protection_fund()
 returns jsonb language sql stable security definer set search_path = '' as $$
     select jsonb_build_object('charged_cents', x.charged, 'refunded_cents', x.refunded, 'warranty_cents', x.warranty,

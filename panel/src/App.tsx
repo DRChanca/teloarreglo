@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AdminError, type Account, type AdminApi, type Failure, type Submission, type WorkZoneChange } from "./api";
 import { IncidentReviews } from "./Incidents";
-import { RevenueDashboard } from "./Revenue";
+import { RevenueBoard } from "./Revenue";
 import { initialLanguage, languageNames, languages, translate, type Language, type MessageKey } from "./i18n";
 
 type View = "pending" | "all";
@@ -65,7 +65,7 @@ export function App({ api, language: start }: { api: AdminApi | null; language?:
                 </nav>
                 {section === "profiles" ? <Reviews api={api} t={t} language={language} />
                   : section === "incidents" ? <IncidentReviews api={api} t={t} language={language} />
-                  : <RevenueDashboard api={api} t={t} language={language} />}
+                  : <RevenueBoard api={api} t={t} language={language} />}
               </>) : <p role="alert" className="error">{t("notAdministrator")}</p>}
             </>
           )}

@@ -1,5 +1,5 @@
 -- Cuadro de ingresos (#93, spec #90): the platform's simulated figures, read only by administrators.
--- Plans: subscribers per plan (a professional profile without a simulation row is on Gratis) and the monthly
+-- Plans: profiles per plan (a professional profile without a simulation row is on Gratis) and the monthly
 -- recurring revenue at the catalogue prices. Protección: private.protection_fund (#91). Payments: appointments with a
 -- payment record by mode and the volume clients paid through the app (work + Protección, gross of refunds).
 create function public.admin_revenue()

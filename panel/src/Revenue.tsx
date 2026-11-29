@@ -12,7 +12,7 @@ function failureKey(error: unknown): MessageKey {
   return `error_${failure}` as MessageKey;
 }
 
-export function RevenueDashboard({ api, t, language }: { api: AdminApi; t: T; language: Language }) {
+export function RevenueBoard({ api, t, language }: { api: AdminApi; t: T; language: Language }) {
   const [figures, setFigures] = useState<RevenueFigures | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   useEffect(() => {

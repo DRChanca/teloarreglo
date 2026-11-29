@@ -7,7 +7,7 @@ ingresos (29-11-2026)». Todo el dinero es simulado y en céntimos de euro.
 ## `public.admin_revenue() → jsonb`
 
 Solo administradores (`42501 permission_denied`; `anon` no tiene permiso de ejecución). Lectura sin efectos.
-Migración `20261129300000_revenue_dashboard.sql`; pruebas en `supabase/tests/revenue_dashboard.test.sql`.
+Migración `20261129300000_revenue_board.sql`; pruebas en `supabase/tests/revenue_board.test.sql`.
 
 ```json
 {
