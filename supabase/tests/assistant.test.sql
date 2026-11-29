@@ -1,9 +1,9 @@
 -- Asistente (#92): the server checks the plan and the limit of 30 drafts a day per professional before the Edge
--- Function asks Claude, and builds a context that never carries the client's address, contact phone or full name
--- (those only travel apart, as terms to scrub from free text). Fixtures use the ...9203NN range.
+-- Function asks Claude, and builds a context that never carries the client's address, contact phone or full name:
+-- they are scrubbed from free text inside the database and never returned. Fixtures use the ...9203NN range.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 insert into public.concejos(ine_code, name, boundary) values
  ('33930', 'Prueba Asistente', 'SRID=4326;MULTIPOLYGON(((-6.0 43.0,-5.9 43.0,-5.9 43.1,-6.0 43.1,-6.0 43.0)))'::extensions.geography);
@@ -32,6 +32,10 @@ select public.request_appointment((select id from conv), '30000000-0000-0000-000
  '2030-01-15 08:00Z', '2030-01-15 09:00Z', 'Calle Uría 12, 3ºB, Oviedo', 43.05, -5.95);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000920301","role":"authenticated"}',true);
 select public.send_text((select id from conv), gen_random_uuid(), '¿Me mandas una foto?');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000920302","role":"authenticated"}',true);
+select public.send_text((select id from conv), gen_random_uuid(),
+ 'Soy lucía, vivo en Calle Uría 12 y mi móvil es el 611 22 23 33');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000920301","role":"authenticated"}',true);
 select public.save_agenda(60, '[{"weekday":1,"start":"09:00","end":"14:00"},{"weekday":2,"start":"09:00","end":"14:00"},
  {"weekday":3,"start":"09:00","end":"14:00"},{"weekday":4,"start":"09:00","end":"14:00"},{"weekday":5,"start":"09:00","end":"14:00"},
  {"weekday":6,"start":"09:00","end":"14:00"},{"weekday":7,"start":"09:00","end":"14:00"}]');
@@ -84,7 +88,7 @@ select throws_ok(format($$select public.assistant_quota()$$), '42501', null, 'vi
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000920301","role":"authenticated"}',true);
 create temp table ctx on commit drop as select public.assistant_context((select id from conv)) as c;
-select is((select jsonb_path_query_array(c, '$.context.messages[*].author') from ctx), '["client","professional"]'::jsonb,
+select is((select jsonb_path_query_array(c, '$.context.messages[*].author') from ctx), '["client","professional","client"]'::jsonb,
  'the messages say who wrote them, not their names');
 select is((select c->'context'->'messages'->0->>'text' from ctx), 'Hola, gotea el grifo de la cocina',
  'the messages carry their text');
@@ -99,8 +103,13 @@ select ok((select bool_and((s->>'start')::timestamptz >= now() and (s->>'end')::
 select ok((select (c->'context')::text not like '%Uría%' and (c->'context')::text not like '%611222333%'
   and (c->'context')::text not like '%Fernández%' and (c->'context')::text not like '%Lucía%' from ctx),
  'the context has no address, contact phone or client name');
-select is((select c->'redact' from ctx), '["Calle Uría 12, 3ºB, Oviedo","Calle Uría 12","+34611222333","611222333","Lucía Fernández Prieto","Fernández","Lucía","Prieto"]'::jsonb,
- 'the private terms travel apart, only to scrub them from free text');
+select is((select c->'context'->'messages'->2->>'text' from ctx),
+ 'Soy [nombre], vivo en [dirección] y mi móvil es el [teléfono]',
+ 'what the client typed reaches the function already scrubbed of name, address and phone');
+select ok((select not (c ? 'redact') from ctx), 'the private terms themselves never leave the database');
+select ok((select c::text not like '%Uría%' and c::text not like '%611222333%' and c::text not like '%Fernández%'
+  and c::text not like '%Prieto%' from ctx),
+ 'a Pro Asistente professional gets no address, contact phone or account name of the client anywhere in the answer');
 
 select * from finish();
 rollback;

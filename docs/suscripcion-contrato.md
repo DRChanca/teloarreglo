@@ -138,15 +138,15 @@ La app pinta el esqueleto según el plan, no según el error: un bloque que el p
   Function con la sesión del profesional): solo el profesional de la conversación, con Pro Asistente, 30 al día
   (Europe/Madrid). Errores: `42501 permission_denied`, `42501 assistant_plan_required`, `22023 invalid_choice`,
   `PT429 assistant_daily_limit`.
-- `public.assistant_context(p_conversation_id) → {context, redact}`: `context` = últimos 40 mensajes
+- `public.assistant_context(p_conversation_id) → {context}`: `context` = últimos 40 mensajes
   (`author client|professional`, texto, ruta de foto), servicios y precios del perfil, la última solicitud
   (`problem`, horas, estado) y los huecos libres de 7 días (`agenda.free`, ventanas menos reservas; 09:00–19:00 si no
-  hay horario). **Nunca** selecciona dirección, teléfono de contacto ni nombre del cliente; `redact` los lista aparte
-  (con la calle y número, los 9 últimos dígitos y cada palabra del nombre) solo para borrarlos del texto libre antes de
-  salir del servidor.
+  hay horario). **Nunca** selecciona dirección, teléfono de contacto ni nombre del cliente, y los borra en la propia base
+  de datos (con la calle y número, los 9 últimos dígitos, cada palabra del nombre y cualquier número de 9 o más cifras)
+  del texto libre (mensajes y `problem`): esos datos nunca salen hacia quien llama.
 - Edge Function `assistant-draft` (`verify_jwt = true`): `POST {conversation_id, kind}` con la sesión del
   profesional → `200 {kind, simulated, remaining, text? | proposal? {scope, amount_cents, start_at,
-  duration_minutes}}`. Reclama, lee el contexto, borra los términos privados y cualquier número de 9 o más cifras, y
+  duration_minutes}}`. Reclama, lee el contexto ya limpio, vuelve a borrar cualquier número de 9 o más cifras, y
   llama a Claude Haiku (`claude-haiku-5-5`, secreto `ANTHROPIC_API_KEY`; la propuesta usa la herramienta forzada
   `proposal_draft`; hasta 3 fotos como imagen). Sin clave, ante error o respuesta inválida: borrador simulado
   (`simulated: true`). Errores: `401 unauthorized`, `400 invalid_input`, `403 assistant_plan_required |

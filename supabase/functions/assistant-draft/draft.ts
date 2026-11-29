@@ -3,8 +3,9 @@
 // then context, then Claude. Without a client (no ANTHROPIC_API_KEY) or on any error or unusable answer, a simulated
 // draft marked `simulated: true` is returned instead, so the button never hangs.
 //
-// Privacy: the context from the database never selects the client's address, contact phone or name; `redact` lists
-// them only so they can be scrubbed from free text the client typed (messages, problem) before the request is built.
+// Privacy: the context from the database never selects the client's address, contact phone or name, and the database
+// already scrubs them from free text the client typed (messages, problem); those terms never reach this function.
+// scrub() runs again here as a second guard against anything that looks like a phone number.
 
 export const MODEL = "claude-haiku-5-5";
 export type DraftKind = "message" | "proposal";
@@ -23,7 +24,8 @@ export interface StoredContext {
     appointment: { problem: string; requested_start: string; requested_end: string; stage: string } | null;
     agenda: { default_duration_minutes: number | null; free: { start: string; end: string }[] };
   };
-  redact: string[];
+  /** Extra terms to scrub; the database never sends them (it scrubs itself), tests may. */
+  redact?: string[];
 }
 
 /** Database boundary: RPCs run with the professional's own session. */
@@ -69,7 +71,8 @@ export function scrub(text: string, redact: string[]): string {
 }
 
 function safeContext(stored: StoredContext) {
-  const { context, redact } = stored;
+  const { context } = stored;
+  const redact = stored.redact ?? [];
   return {
     messages: context.messages.map((m) => ({ author: m.author, at: m.at, text: scrub(m.text ?? "", redact),
       photo: m.photo ? true : undefined })),

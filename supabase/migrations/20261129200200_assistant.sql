@@ -5,8 +5,8 @@
 --     if Claude fails and the function returns a simulated one.
 --   * assistant_context builds what may reach Claude: messages (author role, text, photo path), services and prices of
 --     the profile, the requested job and the free agenda of the next 7 days. It never selects the address, the contact
---     phone or the client's name. Those only travel in `redact`, so the function can scrub them from free text the
---     client typed (messages, problem) before anything leaves the server.
+--     phone or the client's name, and scrubs them (and anything that looks like a phone number) from the free text the
+--     client typed (messages, problem) here, so they never leave the database to the caller.
 
 create table private.assistant_drafts (
     id uuid primary key default gen_random_uuid(),
@@ -110,9 +110,47 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function private.assistant_free_agenda(uuid) from public, anon, authenticated;
 
+-- Private terms of the client of a conversation (appointment and home address, its street, contact phone, account
+-- name and its words), longest first, for private.assistant_scrub. Never returned to a caller.
+create function private.assistant_private_terms(p_conversation_id uuid)
+returns text[] language sql stable security definer set search_path = '' as $$
+    with conv as (select c.client_id as client from public.conversations c where c.id = p_conversation_id)
+    select coalesce(array_agg(t.term order by length(t.term) desc, t.term), '{}')
+      from (select distinct btrim(term) as term from (
+            select a.address as term from public.appointments a where a.conversation_id = p_conversation_id
+            union all select h.address from public.home_addresses h, conv where h.user_id = conv.client
+            union all select split_part(a.address, ',', 1) from public.appointments a where a.conversation_id = p_conversation_id
+            union all select split_part(h.address, ',', 1) from public.home_addresses h, conv where h.user_id = conv.client
+            union all select ph.phone from public.contact_phones ph, conv where ph.user_id = conv.client
+            union all select right(ph.phone, 9) from public.contact_phones ph, conv where ph.user_id = conv.client
+            union all select n.name from public.account_names n, conv where n.user_id = conv.client
+            union all select part from public.account_names n, conv, regexp_split_to_table(n.name, '\s+') part
+             where n.user_id = conv.client) raw) t
+     where length(t.term) >= 3;
+$$;
+revoke all on function private.assistant_private_terms(uuid) from public, anon, authenticated;
+
+-- Replaces every term (case-insensitive) by [teléfono], [dirección] or [nombre], then anything that looks like a phone
+-- number (9 or more digits). Same rule as scrub() in the Edge Function, which applies it again as a second guard.
+create function private.assistant_scrub(p_text text, p_terms text[])
+returns text language plpgsql immutable set search_path = '' as $$
+declare out text := p_text; term text;
+begin
+    if out is null then return null; end if;
+    foreach term in array coalesce(p_terms, '{}') loop
+        out := regexp_replace(out, regexp_replace(term, '([.*+?^${}()|\[\]\\])', '\\\1', 'g'),
+            case when term ~ '^[+0-9[:space:]]+$' then '[teléfono]' when term ~ '[0-9]' then '[dirección]' else '[nombre]' end,
+            'gi');
+    end loop;
+    return regexp_replace(out, '\+?[0-9]([[:space:].-]?[0-9]){8,}', '[teléfono]', 'g');
+end;
+$$;
+revoke all on function private.assistant_scrub(text, text[]) from public, anon, authenticated;
+
 create function public.assistant_context(p_conversation_id uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare profile uuid := private.assistant_profile(p_conversation_id); client uuid;
+    terms text[] := private.assistant_private_terms(p_conversation_id);
 begin
     select c.client_id into client from public.conversations c where c.id = p_conversation_id;
     return jsonb_build_object(
@@ -120,7 +158,7 @@ begin
             'messages', coalesce((
                 select jsonb_agg(jsonb_build_object(
                            'author', case when m.author_id = client then 'client' else 'professional' end,
-                           'text', m.body, 'at', m.created_at,
+                           'text', private.assistant_scrub(m.body, terms), 'at', m.created_at,
                            'photo', case when m.attachment_kind = 'photo' then m.attachment_path end)
                        order by m.created_at, m.id)
                   from (select * from public.chat_messages m where m.conversation_id = p_conversation_id
@@ -132,26 +170,13 @@ begin
                   from private.professional_profiles p join public.approved_profiles a on a.profile_id = p.id
                  where p.id = profile),
             'appointment', (
-                select jsonb_build_object('problem', a.problem, 'requested_start', a.requested_start,
-                           'requested_end', a.requested_end, 'stage', a.stage)
+                select jsonb_build_object('problem', private.assistant_scrub(a.problem, terms),
+                           'requested_start', a.requested_start, 'requested_end', a.requested_end, 'stage', a.stage)
                   from public.appointments a where a.conversation_id = p_conversation_id
                  order by a.created_at desc limit 1),
             'agenda', jsonb_build_object(
                 'default_duration_minutes', (select s.default_duration_minutes from public.agenda_settings s where s.profile_id = profile),
-                'free', private.assistant_free_agenda(profile))),
-        'redact', coalesce((
-            select jsonb_agg(distinct_terms.term order by distinct_terms.position, distinct_terms.term)
-              from (select t.term, min(t.position) as position from (
-                    select a.address as term, 1 as position from public.appointments a where a.conversation_id = p_conversation_id
-                    union all select h.address, 1 from public.home_addresses h where h.user_id = client
-                    union all select btrim(split_part(a.address, ',', 1)), 2 from public.appointments a where a.conversation_id = p_conversation_id
-                    union all select btrim(split_part(h.address, ',', 1)), 2 from public.home_addresses h where h.user_id = client
-                    union all select ph.phone, 3 from public.contact_phones ph where ph.user_id = client
-                    union all select right(ph.phone, 9), 4 from public.contact_phones ph where ph.user_id = client
-                    union all select n.name, 5 from public.account_names n where n.user_id = client
-                    union all select part, 6 from public.account_names n, regexp_split_to_table(n.name, '\s+') part
-                     where n.user_id = client) t
-                    where length(t.term) >= 3 group by t.term) distinct_terms), '[]'::jsonb));
+                'free', private.assistant_free_agenda(profile))));
 end;
 $$;
 revoke all on function public.assistant_context(uuid) from public, anon, authenticated;
