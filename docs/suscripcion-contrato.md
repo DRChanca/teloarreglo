@@ -80,3 +80,86 @@ Decisión de David ([ADR 0001](adr/0001-zona-de-trabajo-informa.md)). Sustituye 
 - `featured_zones` sigue siendo la zona de la versión aprobada, que desde esta fecha el propietario cambia sin
   revisión (`set_my_work_zone`, ver [revisión de perfiles](revision-perfiles-contrato.md#zona-de-trabajo-sin-revisión--25-de-noviembre-de-2026)).
 - Sin sesión, la búsqueda usa el orden del catálogo (destacados primero) hasta que se elige «Ordenar por cercanía».
+
+## Planes Gratis / Pro / Pro Asistente — #92 (29 de noviembre de 2026)
+
+Decisión de David (spec #90, [especificación](especificacion.md) § «Actualización: modelo de ingresos»). Sustituye el
+interruptor activo/inactivo por un **plan**; todo sigue simulado, con efecto inmediato y sin cobro.
+
+Migraciones: `20261129200000_subscription_plans.sql`, `20261129200100_statistics.sql`,
+`20261129200200_assistant.sql`. pgTAP: `subscription_plans`, `statistics`, `assistant` (y `subscription`,
+`agenda_destacado`, `catalogue_featured` adaptados). Confirmación de visita: [avisos](avisos-contrato.md#confirmación-de-visita--92).
+
+### Plan
+
+- `private.subscription_simulations(profile_id, plan, updated_at)`: `plan in ('free','pro','assistant')`. La
+  migración pasa a `pro` las suscripciones que estaban activas. Sigue sin columnas de pago.
+- `private.plan_allows(profile, needed) → boolean`: **única** regla de plan (cada plan incluye el anterior). La usan
+  Estadísticas, Analíticas, Asistente y confirmación de visita. `private.profile_plan(profile)` devuelve el plan
+  (`free` sin fila).
+- `public.my_subscription()` añade `plan`, `price_cents` (del plan actual: 0, 500 o 1500) y `plans`
+  `[{id, price_cents, benefits[]}]` con las ventajas `featured`, `statistics`, `analytics`, `assistant`,
+  `visit_confirmation`. `simulated` = plan de pago.
+- `public.set_my_plan(p_plan text) → jsonb` (`authenticated`): idempotente. Errores: `42501 permission_denied`,
+  `42501 professional_profile_required`, `22023 invalid_choice`.
+- `public.simulate_subscription(p_active)` se conserva para apps antiguas: `true` = Pro (mantiene un plan de pago ya
+  elegido), `false` = Gratis.
+- **Destacado** (`private.is_featured`): cualquier plan de pago, con el resto de la regla igual (versión aprobada con
+  zona de trabajo).
+
+### Estadísticas (Pro) y Analíticas del negocio (Pro Asistente)
+
+Solo del propio perfil (sin parámetro de perfil) y solo cifras: nunca direcciones, teléfonos, nombres ni clientes.
+La app pinta el esqueleto según el plan, no según el error: un bloque que el plan no incluye ni se pide.
+
+- `public.my_statistics() → jsonb` (`authenticated`): `{month 'YYYY-MM', search_appearances, new_conversations,
+  appointments}` del mes en curso (Europe/Madrid). Citas = confirmadas o posteriores (nunca pendientes ni canceladas)
+  cuyo inicio actual cae en el mes. Error propio: `42501 statistics_plan_required`.
+- `public.my_business_analytics() → jsonb` (`authenticated`), seis meses naturales hasta el actual:
+  `months[{month, integrated_cents, direct_cents}]` (importe del trabajo `agreed_cents` de citas confirmadas o
+  posteriores, por mes del inicio), `average_cents`, `conversion {conversations, with_appointment, rate_percent}`,
+  `response {own_band, zone_band}` (tramos del tiempo de respuesta: el suyo y la mediana de los demás perfiles cuya zona
+  comparte algún concejo), `top_trades[{trade,count}]` (oficio de las búsquedas en que aparece) y
+  `top_concejos[{code,name,count}]` (concejo de sus solicitudes de cita), tres como máximo. Error propio:
+  `42501 analytics_plan_required`.
+- Apariciones: `private.search_appearances(profile_id, day, trade, appearances)`, contador diario agregado sin quién
+  buscó (`trade = ''` sin filtro de oficio). `public.record_search_appearances(p_profile_ids uuid[], p_trade text)`
+  (solo `service_role`) lo incrementa una vez por perfil y búsqueda; lo llama `search-professionals` tras ordenar, y un
+  fallo ahí no hace fallar la búsqueda. La lista sin sesión (orden del catálogo) no cuenta.
+- El cálculo de la mediana se separa en `private.response_median_seconds` / `private.response_band_of` sin cambiar
+  el resultado de `response_band` (#76).
+
+### Asistente (Pro Asistente)
+
+- `private.assistant_drafts(profile_id, conversation_id, kind, created_at)`: un borrador cuenta al reclamarlo, aunque
+  luego salga simulado.
+- `public.assistant_quota() → {available, used, limit: 30, remaining}` (`authenticated`).
+- `public.claim_assistant_draft(p_conversation_id, p_kind 'message'|'proposal')` (`authenticated`, lo llama la Edge
+  Function con la sesión del profesional): solo el profesional de la conversación, con Pro Asistente, 30 al día
+  (Europe/Madrid). Errores: `42501 permission_denied`, `42501 assistant_plan_required`, `22023 invalid_choice`,
+  `PT429 assistant_daily_limit`.
+- `public.assistant_context(p_conversation_id) → {context, redact}`: `context` = últimos 40 mensajes
+  (`author client|professional`, texto, ruta de foto), servicios y precios del perfil, la última solicitud
+  (`problem`, horas, estado) y los huecos libres de 7 días (`agenda.free`, ventanas menos reservas; 09:00–19:00 si no
+  hay horario). **Nunca** selecciona dirección, teléfono de contacto ni nombre del cliente; `redact` los lista aparte
+  (con la calle y número, los 9 últimos dígitos y cada palabra del nombre) solo para borrarlos del texto libre antes de
+  salir del servidor.
+- Edge Function `assistant-draft` (`verify_jwt = true`): `POST {conversation_id, kind}` con la sesión del
+  profesional → `200 {kind, simulated, remaining, text? | proposal? {scope, amount_cents, start_at,
+  duration_minutes}}`. Reclama, lee el contexto, borra los términos privados y cualquier número de 9 o más cifras, y
+  llama a Claude Haiku (`claude-haiku-5-5`, secreto `ANTHROPIC_API_KEY`; la propuesta usa la herramienta forzada
+  `proposal_draft`; hasta 3 fotos como imagen). Sin clave, ante error o respuesta inválida: borrador simulado
+  (`simulated: true`). Errores: `401 unauthorized`, `400 invalid_input`, `403 assistant_plan_required |
+  permission_denied`, `429 assistant_daily_limit`, `503 service_unavailable`. Nunca envía nada al chat.
+- Paso manual por proyecto (no hecho): `supabase functions deploy assistant-draft` y, si se quiere Claude real,
+  `supabase secrets set ANTHROPIC_API_KEY=…`.
+
+### Android
+
+- `Subscriptions.setPlan(plan)`, `Subscription.plan` / `plans`; `SubscriptionCard` con tabla comparativa y un botón por
+  plan (`subscription_plan_<id>`); exportación de agenda y plantillas siguen solo anunciadas.
+- `StatisticsCard` (Ajustes › Estadísticas, `statistics.StatisticsSource` / `loadStatisticsScreen`): un bloque que el
+  plan no incluye es un esqueleto con candado y «Ver planes», que abre la tarjeta de planes.
+- `assistant.HttpAssistant` + `AssistantDraftButton`: «Borrador» en la caja del chat (`composerWithDraft`) y en el
+  formulario de propuesta (`proposalFormFill`); muestra cuántos quedan y avisa si es simulado.
+- Textos: claves `plan*`, `plans_*`, `statistics_*`, `analytics_*`, `assistant_*` en ES/EN/FR/DE.
