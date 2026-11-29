@@ -151,6 +151,11 @@ fotos; le recomienda profesionales de la búsqueda y le prepara la solicitud de
 cita, que siempre envía el cliente.
 _Evitar_: Asistente (reservado al del profesional), bot, chat de IA
 
+**Consulta**:
+Conversación de un cliente con Avelino sobre un problema; tiene una abierta a la
+vez, que se cierra al empezar otra.
+_Evitar_: conversación (reservada al chat cliente–profesional), sesión, chat con Avelino
+
 **Solicitud de cita**:
 Petición que el cliente envía a un profesional con el problema, la fecha, la
 franja y la dirección; las fotos las aporta en su conversación. La prepare o no
