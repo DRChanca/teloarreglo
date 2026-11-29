@@ -331,12 +331,12 @@ class AppointmentsTest {
     @Test fun acceptingShowsTheMoneyEffectBeforeTheDecision() = runTest {
         suspend fun effect(change: String, payment: String = paymentJson) =
             withClient({ confirmedListing(it, change, payment) }) { it.list("conv") }.single().let { it.changeEffect(it.pendingChange!!) }
-        assertEquals(ChangeEffect.PayDifference(3500), effect(changeJson(1, "pending")))
+        assertEquals(ChangeEffect.PayDifference(3500, protectionCents = 175), effect(changeJson(1, "pending")))
         assertEquals(ChangeEffect.Refund(2500), effect(changeJson(1, "pending", amount = 6000)))
         assertEquals(ChangeEffect.None, effect(changeJson(1, "pending", amount = 8500)))
         val direct = paymentJson.replace("\"integrated\"", "\"direct\"")
         assertEquals(ChangeEffect.DirectAgreement(12000), effect(changeJson(1, "pending"), direct))
-        assertEquals(ChangeEffect.ChooseMode(12000), effect(changeJson(1, "pending"), "null"))
+        assertEquals(ChangeEffect.ChooseMode(12000, integratedProtectionCents = 600), effect(changeJson(1, "pending"), "null"))
         assertEquals(ChangeEffect.NewPayment(PaymentMode.DIRECT, 12000),
             effect(changeJson(1, "pending", author = "client", mode = "direct"), "null"))
         assertEquals(ChangeEffect.None, effect(changeJson(1, "pending", amount = 0), "null"))

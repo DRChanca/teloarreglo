@@ -411,6 +411,9 @@
     <string name="change_effect_choose">Der Termin wird kostenpflichtig (%1$s). Bei der Annahme wählt der Kunde, ob in der App oder direkt gezahlt wird.</string>
     <string name="change_effect_new_integrated">Bei Annahme werden %1$s in der App bezahlt (simuliert).</string>
     <string name="change_effect_new_direct">Bei Annahme vereinbarst du, %1$s direkt an die Fachkraft zu zahlen. Teloarreglo zieht den Betrag weder ein noch bestätigt es ihn.</string>
+    <string name="change_effect_protection_pay">Protección: %1$s mehr.</string>
+    <string name="change_effect_protection_refund">Dir werden %1$s Protección erstattet.</string>
+    <string name="change_effect_protection_choose">Bei Zahlung in der App kommen %1$s Protección hinzu.</string>
     <string name="change_form_intro">Prüfe die neuen Bedingungen. Der aktuelle Termin und die reservierte Zeit gelten weiter, bis die andere Seite annimmt.</string>
     <string name="change_form_change_address">Adresse ändern</string>
     <string name="change_form_address_hint">Nur du kannst deine Adresse ändern. Sie muss im Gebiet liegen, das die Fachkraft abdeckt.</string>

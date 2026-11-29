@@ -411,6 +411,9 @@
     <string name="change_effect_choose">La cita pasa a tener coste (%1$s). El cliente elige al aceptar si lo paga en la app o directamente.</string>
     <string name="change_effect_new_integrated">Al aceptar se paga %1$s dentro de la app (simulado).</string>
     <string name="change_effect_new_direct">Al aceptar se acuerda pagar %1$s directamente al profesional. Teloarreglo no lo cobra ni lo certifica.</string>
+    <string name="change_effect_protection_pay">Protección: %1$s más.</string>
+    <string name="change_effect_protection_refund">Se te devuelven %1$s de Protección.</string>
+    <string name="change_effect_protection_choose">Si se paga en la app, se añaden %1$s de Protección.</string>
     <string name="change_form_intro">Revisa las condiciones nuevas. La cita y el horario reservado actuales siguen vigentes hasta que la otra parte acepte.</string>
     <string name="change_form_change_address">Cambiar la dirección</string>
     <string name="change_form_address_hint">Solo tú puedes cambiar tu dirección. Debe estar dentro de la zona que cubre el profesional.</string>

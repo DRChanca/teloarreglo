@@ -411,6 +411,9 @@
     <string name="change_effect_choose">Le rendez-vous devient payant (%1$s). En acceptant, le client choisit de payer dans l\'app ou directement.</string>
     <string name="change_effect_new_integrated">À l\'acceptation, %1$s est payé dans l\'app (simulé).</string>
     <string name="change_effect_new_direct">À l\'acceptation, vous convenez de payer %1$s directement au professionnel. Teloarreglo ne l\'encaisse pas et ne le certifie pas.</string>
+    <string name="change_effect_protection_pay">Protección : %1$s de plus.</string>
+    <string name="change_effect_protection_refund">%1$s de Protección vous sont remboursés.</string>
+    <string name="change_effect_protection_choose">En cas de paiement dans l\'app, %1$s de Protección s\'ajoutent.</string>
     <string name="change_form_intro">Vérifiez les nouvelles conditions. Le rendez-vous et l\'horaire réservé actuels restent en vigueur jusqu\'à l\'acceptation de l\'autre partie.</string>
     <string name="change_form_change_address">Modifier l\'adresse</string>
     <string name="change_form_address_hint">Vous seul pouvez modifier votre adresse. Elle doit se trouver dans la zone couverte par le professionnel.</string>

@@ -87,6 +87,10 @@ Entidad propia, distinta de la incidencia (la incidencia sigue siendo para antes
   total»); el profesional `ForProfessional(trabajo)` con «El cliente paga aparte la Protección».
   El diálogo de pago integrado muestra el desglose y «Qué cubre la Protección»; el de pago directo indica
   que no lleva Protección.
+- Cambio de precio: `ChangeEffect.PayDifference/Refund/NewPayment` llevan `protectionCents` y `ChooseMode`
+  `integratedProtectionCents`; el cliente lee la diferencia de Protección junto a la del trabajo. La app la previsualiza
+  con la misma regla que `private.protection_cents` y `accept_change` (comentario en `Appointments.kt`);
+  el servidor sigue siendo quien la aplica.
 - `WarrantyClaims.open(...)` (`SupabaseWarrantyClaims`), `WarrantyFailure` (`ACCESS`, `INVALID`,
   `NOT_INTEGRATED`, `EXPIRED`, `STALE`, `ALREADY_OPEN`, `RETRY_CONFLICT`) y
   `Appointment.warrantyEligibility(accountId, now)`. «Reclamar garantía» aparece en la cita cerrada con pago

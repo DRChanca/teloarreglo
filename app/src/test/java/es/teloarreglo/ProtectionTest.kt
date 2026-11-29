@@ -31,13 +31,14 @@ class ProtectionTest {
         "created_at":"2026-11-28T10:00:00+00:00","warranty_claim_evidence":[]}"""
 
     private fun appointment(stage: String = "completed", proposals: String = "", payment: String = "null",
-                            completedAt: String? = "2026-11-20T10:00:00+00:00", claims: String = "") =
+                            completedAt: String? = "2026-11-20T10:00:00+00:00", claims: String = "", changes: String = "") =
         Json { ignoreUnknownKeys = true }.decodeFromString<Appointment>("""{"id":"appt","conversation_id":"conv",
         "client_id":"client","professional_id":"pro","request_id":"key","problem":"Fuga",
         "requested_start":"2030-01-15T10:00:00+00:00","requested_end":"2030-01-15T12:00:00+00:00","version":3,
         "stage":"$stage","created_at":"2026-11-23T10:00:00+00:00",
         "completed_at":${completedAt?.let { "\"$it\"" } ?: "null"},
-        "appointment_proposals":[$proposals],"appointment_payments":$payment,"warranty_claims":[$claims]}""")
+        "appointment_proposals":[$proposals],"appointment_payments":$payment,"warranty_claims":[$claims],
+        "appointment_changes":[$changes]}""")
 
     @Test fun theClientSeesWorkPlusProtectionAndTheProfessionalOnlyItsAmount() {
         val pending = appointment("pending", proposal("pending", 8500, 425)).currentProposal!!
@@ -94,6 +95,27 @@ class ProtectionTest {
         assertEquals(listOf("m1", "m2"), body!!["p_message_ids"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertTrue(body!!["p_visibility_acknowledged"]!!.jsonPrimitive.boolean)
         assertEquals(WarrantyClaimStatus.OPEN, claim.status)
+    }
+
+    @Test fun aPriceChangeShowsTheProtectionDifferenceWithTheWorkDifference() {
+        fun change(amount: Int, mode: String? = null) = """{"id":"c1","appointment_id":"appt","author_id":"pro","version":1,
+            "request_id":"ck","kind":"change","base_proposal_id":"p1","scope":"Sifón","amount_cents":$amount,
+            "visit_fee_cents":null,"payment_mode":${mode?.let { "\"$it\"" } ?: "null"},"status":"pending",
+            "created_at":"2026-11-23T11:00:00+00:00"}"""
+        fun effect(amount: Int, payment: String, mode: String? = null) = appointment("confirmed", changes = change(amount, mode),
+            payment = payment).let { it.changeEffect(it.pendingChange!!) }
+        val paid = payment("integrated", protectionPaid = 425)
+        // An increase adds 5 % of the difference; a reduction refunds the proportional part of the Protección held.
+        assertEquals(ChangeEffect.PayDifference(2000, protectionCents = 100), effect(10500, paid))
+        assertEquals(ChangeEffect.Refund(4250, protectionCents = 213), effect(4250, paid))
+        // Never above the 50 € held at most.
+        assertEquals(ChangeEffect.PayDifference(200000, protectionCents = 4575), effect(208500, paid))
+        // A free appointment that gains a cost: the whole rule, with its 1.50 € minimum, only for integrated payment.
+        assertEquals(ChangeEffect.NewPayment(PaymentMode.INTEGRATED, 2000, protectionCents = 150),
+            effect(2000, "null", "integrated"))
+        assertEquals(ChangeEffect.NewPayment(PaymentMode.DIRECT, 2000), effect(2000, "null", "direct"))
+        assertEquals(ChangeEffect.ChooseMode(12000, integratedProtectionCents = 600), effect(12000, "null"))
+        assertEquals(ChangeEffect.DirectAgreement(10500), effect(10500, payment("direct", protectionPaid = 0)))
     }
 
     @Test fun theClientCanOfferTheChatPhotosAsEvidenceNewestFirst() {

@@ -215,11 +215,17 @@ data class Appointment(
         val current = payment
         return when {
             current == null && total == 0 -> ChangeEffect.None
-            current == null -> change.paymentMode?.let { ChangeEffect.NewPayment(it, total) } ?: ChangeEffect.ChooseMode(total)
+            current == null -> change.paymentMode?.let {
+                ChangeEffect.NewPayment(it, total, if (it == PaymentMode.INTEGRATED) protectionCents(total) else 0)
+            } ?: ChangeEffect.ChooseMode(total, protectionCents(total))
             current.mode == PaymentMode.DIRECT ->
                 if (total == current.agreedCents) ChangeEffect.None else ChangeEffect.DirectAgreement(total)
-            total > current.agreedCents -> ChangeEffect.PayDifference(total - current.agreedCents)
-            total < current.agreedCents -> ChangeEffect.Refund(current.agreedCents - total)
+            total > current.agreedCents -> (total - current.agreedCents).let { diff ->
+                ChangeEffect.PayDifference(diff, minOf(halfUp(diff * 5L, 100), maxOf(PROTECTION_MAX_CENTS - current.protectionHeldCents, 0)))
+            }
+            total < current.agreedCents -> (current.agreedCents - total).let { diff ->
+                ChangeEffect.Refund(diff, halfUp(current.protectionHeldCents.toLong() * diff, current.agreedCents.toLong()))
+            }
             else -> ChangeEffect.None
         }
     }
@@ -433,17 +439,31 @@ data class AppointmentChange(
 /** What accepting a change does with the (simulated) money. */
 sealed interface ChangeEffect {
     data object None : ChangeEffect
-    /** Integrated: the difference is paid (simulated) on acceptance, before the extra work. */
-    data class PayDifference(val cents: Int) : ChangeEffect
-    /** Integrated: the difference is refunded (simulated) on acceptance. */
-    data class Refund(val cents: Int) : ChangeEffect
+    /** Integrated: the difference is paid (simulated) on acceptance, before the extra work, plus its Protección. */
+    data class PayDifference(val cents: Int, val protectionCents: Int = 0) : ChangeEffect
+    /** Integrated: the difference is refunded (simulated) on acceptance, with the proportional Protección. */
+    data class Refund(val cents: Int, val protectionCents: Int = 0) : ChangeEffect
     /** Direct: only the new agreed amount is recorded; the app neither charges nor certifies it. */
     data class DirectAgreement(val agreedCents: Int) : ChangeEffect
     /** A free appointment gains a cost and the client must choose how to pay it when accepting. */
-    data class ChooseMode(val cents: Int) : ChangeEffect
+    data class ChooseMode(val cents: Int, val integratedProtectionCents: Int = 0) : ChangeEffect
     /** A free appointment gains a cost, with the mode the client already chose in its own change. */
-    data class NewPayment(val mode: PaymentMode, val cents: Int) : ChangeEffect
+    data class NewPayment(val mode: PaymentMode, val cents: Int, val protectionCents: Int = 0) : ChangeEffect
 }
+
+/*
+ * Preview of the Protección a change moves (#91). The source of truth is the server: private.protection_cents and
+ * public.accept_change in supabase/migrations/20261129100000_protection.sql. Keep these in step with it.
+ */
+private const val PROTECTION_MIN_CENTS = 150
+private const val PROTECTION_MAX_CENTS = 5000
+
+/** [num] / [den] rounded like PostgreSQL round(numeric): half away from zero (never negative here). */
+private fun halfUp(num: Long, den: Long): Int = ((2 * num + den) / (2 * den)).toInt()
+
+/** 5 % of the work, at least 1.50 € and at most 50 €; nothing for a free job. */
+fun protectionCents(workCents: Int): Int =
+    if (workCents <= 0) 0 else halfUp(workCents * 5L, 100).coerceIn(PROTECTION_MIN_CENTS, PROTECTION_MAX_CENTS)
 
 data class ChangedAddress(val address: String, val latitude: Double, val longitude: Double)
 

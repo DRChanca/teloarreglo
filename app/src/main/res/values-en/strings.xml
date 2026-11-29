@@ -411,6 +411,9 @@
     <string name="change_effect_choose">The appointment now has a cost (%1$s). On accepting, the client chooses to pay in the app or directly.</string>
     <string name="change_effect_new_integrated">On acceptance %1$s is paid in the app (simulated).</string>
     <string name="change_effect_new_direct">On acceptance you agree to pay %1$s directly to the professional. Teloarreglo neither charges nor certifies it.</string>
+    <string name="change_effect_protection_pay">Protección: %1$s more.</string>
+    <string name="change_effect_protection_refund">%1$s of Protección is refunded to you.</string>
+    <string name="change_effect_protection_choose">If paid in the app, %1$s of Protección is added.</string>
     <string name="change_form_intro">Check the new conditions. The current appointment and reserved time stay in force until the other party accepts.</string>
     <string name="change_form_change_address">Change the address</string>
     <string name="change_form_address_hint">Only you can change your address. It must be inside the area the professional covers.</string>
