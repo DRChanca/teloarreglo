@@ -118,6 +118,32 @@ class ArrivalPositionsTest {
         assertEquals(AppointmentFailure.ACCESS, failure)
     }
 
+    @Test fun aRequestWithoutSessionIsNotARejection() = runTest {
+        // What PostgREST answers when the call goes out with the public key only (30-11-2026): 401 and the same 42501.
+        val anonymous = """{"code":"42501","message":"permission denied for function arrival_sharing_window","details":null,"hint":null}"""
+        val expired = """{"code":"PGRST301","message":"JWT expired","details":null,"hint":null}"""
+        for (body in listOf(anonymous, expired)) {
+            val error = withClient({ json(body, HttpStatusCode.Unauthorized) }) {
+                try { it.window("appt"); null } catch (e: Exception) { e }
+            }
+            assertTrue("$body -> $error", error is ArrivalSessionException)
+        }
+        // «authentication_required» of current_account (28000): the account behind the token cannot be used.
+        val required = withClient({ json("""{"code":"28000","message":"authentication_required","details":null,"hint":null}""",
+            HttpStatusCode.Forbidden) }) { try { it.report("appt", ArrivalFix(43.36, -5.85, 12.0)); null } catch (e: Exception) { e } }
+        assertTrue("$required", required is ArrivalSessionException)
+    }
+
+    @Test fun aForbiddenAnswerThatIsNotTheServersRefusalIsNotFinal() = runTest {
+        // A gateway or firewall 403 says nothing about the appointment.
+        val error = withClient({ json("""{"message":"blocked"}""", HttpStatusCode.Forbidden) }) {
+            try { it.window("appt"); null } catch (e: Exception) { e }
+        }
+        assertFalse("$error", (error as? AppointmentException)?.failure == AppointmentFailure.ACCESS)
+        assertFalse("$error", error is ArrivalSessionException)
+        assertNotNull(error)
+    }
+
     @Test fun anImpossiblePositionIsInvalidNotARejection() = runTest {
         val failure = withClient({ json("""{"code":"22023","message":"invalid_position","details":null,"hint":null}""",
             HttpStatusCode.BadRequest) }) {

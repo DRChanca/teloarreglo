@@ -31,6 +31,7 @@ import es.teloarreglo.search.Located
 import es.teloarreglo.search.arrivalLocation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -253,7 +254,8 @@ class ArrivalBootReceiver : BroadcastReceiver() {
 /**
  * Foreground service of type location (#85): while the ventana de llegada is open it reports the position about every
  * 30 s, with the fixed notification «Compartiendo tu ubicación con {cliente}» and its «Dejar de compartir» action.
- * It ends on its own when the server says the window is closed (or not yet open), or refuses the position.
+ * It ends on its own when the server says the window is closed (or not yet open), or refuses this account. A round that
+ * fails (no network, no fix, no session in memory) is tried again: it never ends the sharing nor forgets the choice.
  */
 class ArrivalSharingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -285,9 +287,13 @@ class ArrivalSharingService : Service() {
         val round = app.arrivalRound
         if (!shown || round == null || app.arrivalChoices.get(appointmentId) == null) return refresh()
         if (jobs[appointmentId]?.isActive == true) return
-        jobs[appointmentId] = scope.launch {
-            try { share(appointmentId, round) } finally { jobs.remove(appointmentId); refresh() }
+        lateinit var job: Job
+        job = scope.launch(start = CoroutineStart.LAZY) {
+            // A job stopped and started again in a row must not take the new one's place away when it ends.
+            try { share(appointmentId, round) } finally { if (jobs[appointmentId] === job) jobs.remove(appointmentId); refresh() }
         }
+        jobs[appointmentId] = job
+        job.start()
         refresh()
     }
 

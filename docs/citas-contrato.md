@@ -1115,6 +1115,14 @@ parada; no recibe ni guarda ninguna posición y responde igual que «estado de l
   posición.
 - `22023 invalid_position`: latitud o longitud ausentes, o latitud, longitud o precisión imposibles (precisión
   negativa o no numérica). La precisión ausente se acepta.
+- `401` (cualquier cuerpo) o `28000 authentication_required`: la petición llegó sin una sesión utilizable (sin token,
+  con el token caducado o con una cuenta que ya no vale). Con solo la clave pública PostgREST responde `401` y el mismo
+  código `42501` («permission denied for function…»), así que **un `401` nunca es un rechazo de la cita**. En el móvil
+  del profesional (`ArrivalSessionException`, desde el 30-11-2026) la app restaura la sesión y repite la petición una
+  vez; si sigue sin respuesta útil lo intenta en la siguiente vuelta y conserva la elección. Solo paran y olvidan la
+  elección: `42501 permission_denied` respondido con sesión (HTTP 403), `closed`, `stopped: true` y una cuenta que
+  quedó desconectada de forma definitiva (sesión caducada o revocada). Un `403` sin `permission_denied` (una pasarela)
+  es un fallo más de esa vuelta.
 
 ### Privacidad
 
