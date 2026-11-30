@@ -31,8 +31,10 @@ No se ha desplegado ni escrito en la base alojada. No se ha cambiado el servidor
 - Cada respuesta del servidor decide (`nextArrivalStep`):
   - `open`: sigue enviando;
   - `not_yet_open`: para y vuelve a intentarlo en `opens_at` (ventana de media hora con otra cita comenzada);
-  - `closed` o `42501`: para y olvida la elección;
-  - sin red o sin posición: lo intenta en la siguiente vuelta.
+  - `closed`, `stopped` o `42501 permission_denied` respondido con sesión: para y olvida la elección;
+  - sin red, sin posición o sin sesión (`401`): lo intenta en la siguiente vuelta y conserva la elección. Ante un
+    `401` restaura antes la sesión y repite la petición; solo una cuenta desconectada de forma definitiva para;
+  - pasada una hora del inicio guardado (el cierre más tardío de la ventana), un fallo ya no se reintenta: para.
 - «Dejar de compartir», en la notificación o en la cita, detiene el envío y llama a `stop_sharing_arrival`. El
   cliente pasa al momento a «El profesional no comparte su ubicación». El servidor deja una marca de parada y
   rechaza (`stopped: true`) cualquier posición que llegue después, también una que ya iba de camino, hasta que el
@@ -125,3 +127,52 @@ Servidor: `20261126080000_arrival_review_fixes.sql` (ver citas-contrato.md). Pru
   la app a primer plano o al abrir la cita.
 - `USE_EXACT_ALARM` sirve mientras la app no se publique en Google Play. Si se publica, habrá que declararla en la
   ficha, junto con la ubicación en segundo plano.
+
+## Correcciones del 30-11-2026 (rama `arreglos-llegada`)
+
+Observado con dos emuladores (API 35) contra la base alojada. No se ha desplegado nada ni se ha cambiado el servidor.
+
+- **El envío se paraba solo al salir de la app.** Causa: el SDK de Supabase (`auth-kt` 3.1.4,
+  `enableLifecycleCallbacks`, activo por defecto) retira la sesión de memoria cuando la app pasa a segundo plano. La
+  siguiente vuelta del servicio salía solo con la clave pública, PostgREST respondía `401` y la app lo tomaba por el
+  rechazo definitivo: paraba y olvidaba la elección. Pasaba siempre a los ≤ 30 s de abrir otra app («Cómo llegar») y
+  también la primera vez, al abrir Android los ajustes de «Permitir todo el tiempo». En `dumpsys location` del
+  emulador del profesional: posiciones a las 18:49:36 y 18:50:04, Google Maps delante a las 18:50:21, servicio parado
+  a las 18:50:34 sin pedir posición. Corregido: la sesión se queda en memoria en segundo plano
+  (`enableLifecycleCallbacks = false`), un `401` restaura la sesión y repite, y ningún fallo que no hable de la cita
+  olvida la elección (ver «Errores estables» de la ventana de llegada en citas-contrato.md).
+- **El mapa del cliente se abría hasta el norte de África** con el profesional a 20–60 m de la dirección de la cita.
+  El encuadre se pedía al mapa (`newLatLngBounds` con margen) y, con dos puntos casi iguales, el renderizador antiguo
+  del emulador del cliente dejaba una vista del mundo. No se ha podido reproducir en dispositivo (los emuladores
+  estaban ocupados), así que el arreglo no depende de esa llamada: centro y zoom se calculan en la app (`mapFrame`),
+  con zoom 17 para puntos muy cercanos, zoom mínimo 8 centrado en la dirección de la cita si un punto es imposible, y
+  la cámara se coloca aunque la animación falle. Igual en el mapa de resultados de la búsqueda.
+- **«Tu profesional está cerca» no llegó.** El servidor no se ha podido consultar (ver «Pendiente» abajo). En el
+  emulador del cliente la app no ha mostrado nunca una notificación (no existe el canal «Avisos de Teloarreglo») y el
+  permiso de notificaciones figura concedido desde fuera de la app (sin la marca `USER_SET`). El servidor solo pone
+  en cola un push para un dispositivo registrado con `enabled = true` al crearse el aviso, y la app solo registraba el
+  permiso al volver a primer plano: concedido con la app abierta, el servidor seguía con `enabled = false`. Corregido
+  en la app: con la app abierta compara cada 10 s el permiso con lo registrado y vuelve a registrar si cambió
+  (`PushRegistration.followPermission`). El cálculo del servidor usa el punto de la cita
+  (`appointments.latitude/longitude`), el mismo que dibuja el mapa del cliente, no la casa actual del cliente
+  (`home_addresses`): si la casa cambió después de pedir la cita, cuenta el punto de la cita.
+
+Pruebas nuevas en JVM: `MapFramingTest` (8), `ArrivalRoundTest` (+5), `ArrivalPositionsTest` (+2),
+`ArrivalDeviceTest` (+1), `NoticesTest` (+2).
+
+Pendiente para confirmar la causa del aviso de cercanía, con la cita de la prueba (solo lectura, en el editor SQL):
+
+```sql
+-- ¿Se generó el evento y a qué distancia quedó la última posición del punto de la cita?
+select e.created_at from public.appointment_events e where e.appointment_id = :cita and e.kind = 'professional_near';
+select a.latitude, a.longitude, a.address from public.appointments a where a.id = :cita;
+-- ¿El dispositivo del cliente estaba registrado para push cuando se creó el aviso?
+select d.enabled, d.invalid_at, d.updated_at from private.push_devices d where d.user_id = :cliente;
+select n.created_at, x.status, x.attempts, x.last_error, x.sent_at
+  from private.notices n left join private.push_deliveries x on x.notice_id = n.id
+ where n.recipient_id = :cliente and n.payload->>'event' = 'professional_near';
+```
+
+Sin fila en `appointment_events`: ninguna posición aceptada quedó a ≤ 100 m del punto de la cita (comparar ese punto
+con el usado en `geo fix`). Con evento y aviso pero sin fila en `push_deliveries`: el dispositivo estaba con
+`enabled = false` (lo que corrige este cambio). Con entrega `sent`: llegó a FCM y falló la recepción en el emulador.
