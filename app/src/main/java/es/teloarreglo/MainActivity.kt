@@ -93,6 +93,7 @@ class MainActivity : AppCompatActivity() {
             // Selected tab and open subscreen (#46), kept across recreation.
             var nav by rememberSaveable(stateSaver = Navigation.saver) { mutableStateOf(Navigation()) }
             var unreadNotices by remember { mutableIntStateOf(0) }
+            var unreadChats by remember { mutableIntStateOf(0) }
             val app = application as TeloarregloApplication
             val access by app.identity.state.collectAsStateWithLifecycle()
             var knownOwner by rememberSaveable { mutableStateOf<String?>(null) }
@@ -120,6 +121,10 @@ class MainActivity : AppCompatActivity() {
                 unreadNotices = if (connectedUser == null) 0 else try {
                     app.notices?.list()?.count { !it.read } ?: 0
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { unreadNotices }
+                // Sum of what is unattended in each conversation (messages and appointment changes).
+                unreadChats = if (connectedUser == null) 0 else try {
+                    app.chat?.conversations()?.sumOf { it.unreadCount } ?: 0
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { unreadChats }
             }
             val openFromPush by openNotices
             LaunchedEffect(openFromPush) {
@@ -207,7 +212,7 @@ class MainActivity : AppCompatActivity() {
                     contentWindowInsets = WindowInsets(0),
                     bottomBar = {
                         if (screen.showsBar) MainBottomBar(nav.tab,
-                            unreadNotices = unreadNotices, onSelect = { nav = nav.open(it) })
+                            unreadNotices = unreadNotices, unreadChats = unreadChats, onSelect = { nav = nav.open(it) })
                     },
                 ) { padding ->
                     Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
