@@ -188,6 +188,44 @@ class NoticesTest {
         assertEquals("unregister install-1", devices.calls.last())
     }
 
+    // 30-11-2026: the permission was granted with the app open (no return to the foreground), the server kept this
+    // device as «no push» and «Tu profesional está cerca» was never sent to it.
+    @Test fun aPermissionGrantedWithTheAppOpenIsToldToTheServer() = runTest {
+        val devices = FakeDevices()
+        var granted = false
+        val push = PushRegistration(devices, FakeTokens(), MemoryPreferences()) { granted }
+        push.sync("user-a")
+        push.followPermission()
+        assertEquals(listOf("register install-1 fcm-1 false"), devices.calls)
+        granted = true
+        push.followPermission()
+        assertEquals("register install-1 fcm-1 true", devices.calls.last())
+        assertEquals(PushStatus.ACTIVE, push.status.value)
+        // Nothing changed since: the server is not asked again.
+        push.followPermission()
+        assertEquals(2, devices.calls.size)
+        granted = false
+        push.followPermission()
+        assertEquals("register install-1 fcm-1 false", devices.calls.last())
+        assertEquals(PushStatus.PERMISSION_NEEDED, push.status.value)
+    }
+
+    @Test fun followingThePermissionRetriesARegistrationThatFailedAndDoesNothingSignedOut() = runTest {
+        val devices = FakeDevices().apply { fail = true }
+        val push = PushRegistration(devices, FakeTokens(), MemoryPreferences()) { true }
+        push.followPermission()
+        assertEquals(PushStatus.SIGNED_OUT, push.status.value)
+        push.sync("user-a")
+        assertEquals(PushStatus.FAILED, push.status.value)
+        devices.fail = false
+        push.followPermission()
+        assertEquals(listOf("register install-1 fcm-1 true"), devices.calls)
+        assertEquals(PushStatus.ACTIVE, push.status.value)
+        push.beforeSignOut()
+        push.followPermission()
+        assertEquals("unregister install-1", devices.calls.last())
+    }
+
     @Test fun withoutFirebaseConfigurationNoticesStayInTheAppOnly() = runTest {
         val devices = FakeDevices()
         val push = PushRegistration(devices, FakeTokens(available = false), MemoryPreferences()) { true }

@@ -69,6 +69,10 @@ class TeloarregloApplication : Application() {
                 defaultLogLevel = LogLevel.NONE
                 install(Auth) {
                     autoLoadFromStorage = false
+                    // The session stays in memory with the app in the background. With these callbacks the SDK drops
+                    // it there, and what runs without a screen (the arrival sharing service, a push that marks a
+                    // message delivered) went out with the public key alone and was refused (30-11-2026).
+                    enableLifecycleCallbacks = false
                     sessionManager = EncryptedSessionManager(this@TeloarregloApplication)
                     // Email links carry a one-time code that only this device can exchange.
                     flowType = FlowType.PKCE
@@ -126,7 +130,13 @@ class TeloarregloApplication : Application() {
     /** One round of «informar posición» (#85); null without configuration. */
     val arrivalRound: es.teloarreglo.appointments.ArrivalRound? by lazy {
         client?.let { c ->
-            es.teloarreglo.appointments.ArrivalRound(es.teloarreglo.appointments.SupabaseArrivalPositions(c), arrivalChoices) {
+            es.teloarreglo.appointments.ArrivalRound(es.teloarreglo.appointments.SupabaseArrivalPositions(c), arrivalChoices,
+                // A round refused for lack of a session: the stored one is loaded and refreshed. Only a definitive
+                // answer (expired or revoked: signed out) ends the sharing; without network the round tries again.
+                restoreSession = {
+                    identity.restore()
+                    identity.state.value.stage != es.teloarreglo.identity.AccessStage.SIGNED_OUT
+                }) {
                 es.teloarreglo.arrival.arrivalFix(this)
             }
         }

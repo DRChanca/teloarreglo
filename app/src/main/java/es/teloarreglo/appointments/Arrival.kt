@@ -2,6 +2,7 @@ package es.teloarreglo.appointments
 
 import es.teloarreglo.home.distanceMeters
 import es.teloarreglo.search.GeoPoint
+import es.teloarreglo.search.around
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.SerialName
@@ -116,6 +117,15 @@ private fun distanceOf(marker: ArrivalMarker, home: GeoPoint?): ArrivalDistance 
     is ArrivalMarker.Area -> ArrivalDistance.FAR
     is ArrivalMarker.Exact ->
         if (home != null && distanceMeters(marker.point, home) <= ARRIVING_M) ArrivalDistance.ARRIVING else ArrivalDistance.NEAR
+}
+
+/**
+ * What the arrival map must show: the address of the appointment and the professional, with the whole circle when the
+ * position is approximate.
+ */
+fun arrivalPoints(marker: ArrivalMarker, home: GeoPoint?): List<GeoPoint> = listOfNotNull(home) + when (marker) {
+    is ArrivalMarker.Area -> listOf(marker.center) + marker.center.around(marker.radiusMeters)
+    is ArrivalMarker.Exact -> listOf(marker.point)
 }
 
 /** «Leer llegada»: only the client of the appointment may read it; the server refuses anyone else. */

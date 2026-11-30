@@ -26,6 +26,10 @@ Kotlin (`es.teloarreglo.search.MapLocation.kt`): `GeoPoint`, `ConcejoAnchor`, `C
 mismo orden que la lista y recuento de los que solo están en la lista), `mapAvailability`,
 `externalMapsUri`. Composables en `NearbyMap.kt`: `ResultsMap`, `MapPointPicker`,
 `MapUnavailableNotice`, `openExternalMaps`, `deviceMapAvailability`.
+El encuadre de `ResultsMap` y del mapa de la ventana de llegada lo calcula la app (`mapFrame` en `MapFraming.kt`:
+centro y zoom a partir de los puntos y del tamaño del mapa), nunca `newLatLngBounds`: puntos a pocos metros o un
+único punto se centran a zoom 17, el zoom no baja de un mínimo (7 en resultados, 8 en llegada) y, si la animación
+falla, la cámara se coloca directamente.
 `PinSource` (citas, #20) admite `mapsReady`; con mapa, el formulario de cita ofrece «Elegir el punto
 en el mapa» y conserva las coordenadas escritas como alternativa.
 

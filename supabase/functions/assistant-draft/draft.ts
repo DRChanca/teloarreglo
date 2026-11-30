@@ -113,7 +113,9 @@ export function buildRequest(stored: StoredContext, kind: DraftKind, photos: { m
   }));
   content.push({ type: "text", text: `${ask}\n\nContexto (JSON):\n${JSON.stringify(safeContext(stored))}` });
   const body: Record<string, unknown> = {
-    model: MODEL, max_tokens: 800, system: SYSTEM, messages: [{ role: "user", content }],
+    // Haiku 5.5 thinks by default and the thinking counts towards max_tokens: low effort and room for it, or the
+    // reply can end with only a thinking block (no text) and the draft falls back to the simulated one.
+    model: MODEL, max_tokens: 4000, output_config: { effort: "low" }, system: SYSTEM, messages: [{ role: "user", content }],
   };
   if (kind === "proposal") {
     body.tools = [PROPOSAL_TOOL];

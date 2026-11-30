@@ -37,11 +37,24 @@ data class ArrivalReport(
 /** What came of the last round: the window state, and the report if a position was sent. */
 sealed interface ReportOutcome {
     data class Answered(val report: ArrivalReport) : ReportOutcome
-    /** The server refused it for good (not this professional's appointment, or no longer reachable by this account). */
+    /**
+     * The server refused it for good: with this account's session it answered that the appointment is not this
+     * professional's (42501 `permission_denied`), or the account was signed out for good and can no longer reach it.
+     */
     data object Rejected : ReportOutcome
-    /** No answer (network) or no position fix: nothing is known, so the next round asks again. */
+    /**
+     * Nothing is known, so the next round asks again: no answer (network), no position fix, or a request that went
+     * out without a usable session (401) and could not be repeated with one.
+     */
     data object Failed : ReportOutcome
 }
+
+/**
+ * The request reached the server without a usable session: no token in memory (the SDK drops it when the app goes to
+ * the background), an expired one, or an account the token no longer stands for. It says nothing about the
+ * appointment, so it is never a refusal: the session is restored and the request repeated.
+ */
+class ArrivalSessionException(cause: Exception) : Exception("arrival_session", cause)
 
 /** What the professional's phone does next for one appointment. */
 sealed interface ArrivalStep {
@@ -127,6 +140,11 @@ data class ArrivalFix(val latitude: Double, val longitude: Double, val accuracyM
  * what follows. Outside the window no position ever leaves the phone. The choice is forgotten when there is nothing
  * left to share (window closed, rejected, or stopped on the server), so a later wake-up never sends again.
  *
+ * A failure that says nothing about the appointment never forgets the choice. A request refused for lack of a session
+ * ([ArrivalSessionException]) calls [restoreSession] and is repeated once; [restoreSession] answers false only when
+ * the account was signed out for good, which does end the sharing. Failures stop being retried once the window can
+ * no longer be open (an hour after the kept start), so they never keep the service alive for ever.
+ *
  * A new choice is first told to the server («volver a compartir», which clears the stop mark of an earlier «Dejar de
  * compartir»). That call and «dejar de compartir» go one after the other, never crossed, so a quick stop and share
  * again on this phone reach the server in that order.
@@ -134,6 +152,7 @@ data class ArrivalFix(val latitude: Double, val longitude: Double, val accuracyM
 class ArrivalRound(
     private val positions: ArrivalPositions,
     private val choices: ArrivalChoices,
+    private val restoreSession: suspend () -> Boolean = { true },
     private val locate: suspend () -> ArrivalFix?,
 ) {
     private val serverOrder = Mutex()
@@ -148,20 +167,38 @@ class ArrivalRound(
 
     private suspend fun step(appointmentId: String, now: Instant, send: Boolean): ArrivalStep {
         val sharing = choices.get(appointmentId) != null
-        val outcome = if (!sharing) ReportOutcome.Failed else try {
-            val window = window(appointmentId)
-            if (window == null) ReportOutcome.Failed
-            else if (window.window != ArrivalWindow.OPEN || window.stopped || !send) ReportOutcome.Answered(window)
-            else locate()?.let { ReportOutcome.Answered(positions.report(appointmentId, it)) } ?: ReportOutcome.Failed
-        } catch (error: Exception) {
-            if (error is CancellationException) throw error
-            // Only a refusal of access is final; an impossible fix or a lost answer waits for the next round.
-            if ((error as? AppointmentException)?.failure == AppointmentFailure.ACCESS) ReportOutcome.Rejected
-            else ReportOutcome.Failed
-        }
-        val next = nextArrivalStep(choices.get(appointmentId) != null, outcome, now)
+        val outcome = if (!sharing) ReportOutcome.Failed else attempt(appointmentId, send, mayRestore = true)
+        val kept = choices.get(appointmentId)
+        val decided = nextArrivalStep(kept != null, outcome, now)
+        // Without an answer the phone only knows the latest closing: past it there is nothing left to wait for.
+        val next = if (outcome == ReportOutcome.Failed && kept != null &&
+            firstArrivalStep(kept.start, now) == ArrivalStep.Stop) ArrivalStep.Stop else decided
         if (next == ArrivalStep.Stop) choices.forget(appointmentId)
         return if (!send && next is ArrivalStep.SendAt) ArrivalStep.SendAt(now) else next
+    }
+
+    private suspend fun attempt(appointmentId: String, send: Boolean, mayRestore: Boolean): ReportOutcome = try {
+        val window = window(appointmentId)
+        if (window == null) ReportOutcome.Failed
+        else if (window.window != ArrivalWindow.OPEN || window.stopped || !send) ReportOutcome.Answered(window)
+        else locate()?.let { ReportOutcome.Answered(positions.report(appointmentId, it)) } ?: ReportOutcome.Failed
+    } catch (error: Exception) {
+        if (error is CancellationException) throw error
+        when {
+            error is ArrivalSessionException -> if (mayRestore) withSession(appointmentId, send) else ReportOutcome.Failed
+            // Only the server's refusal of this account is final; an impossible fix or a lost answer waits.
+            (error as? AppointmentException)?.failure == AppointmentFailure.ACCESS -> ReportOutcome.Rejected
+            else -> ReportOutcome.Failed
+        }
+    }
+
+    /** The session is restored and the request repeated once; only an account signed out for good ends the sharing. */
+    private suspend fun withSession(appointmentId: String, send: Boolean): ReportOutcome {
+        val usable = try { restoreSession() } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            return ReportOutcome.Failed
+        }
+        return if (usable) attempt(appointmentId, send, mayRestore = false) else ReportOutcome.Rejected
     }
 
     /** The window of a kept choice, telling the server of the choice first if it does not know it yet. */
@@ -213,15 +250,20 @@ class SupabaseArrivalPositions(private val client: SupabaseClient) : ArrivalPosi
             .decodeAs<ArrivalReport>()
     }
 
-    /** Stable errors of #82: 42501 permission_denied (final) and 22023 invalid_position (this fix only). */
+    /**
+     * Stable errors of #82: 42501 `permission_denied` (final) and 22023 `invalid_position` (this fix only). A 401, or
+     * `authentication_required`, means the request had no usable session and says nothing about the appointment: with
+     * the public key alone PostgREST answers 401 (also with code 42501, «permission denied for function…»). Any other
+     * 403 (a gateway) is just a failed request.
+     */
     private inline fun <T> mapped(block: () -> T): T = try { block() } catch (error: RestException) {
         val message = error.message.orEmpty()
-        val failure = when {
-            error.statusCode == 401 || error.statusCode == 403 || "permission_denied" in message -> AppointmentFailure.ACCESS
-            "invalid_position" in message || error.statusCode == 400 -> AppointmentFailure.INVALID
-            else -> null
+        throw when {
+            error.statusCode == 401 || "authentication_required" in message -> ArrivalSessionException(error)
+            "permission_denied" in message -> AppointmentException(AppointmentFailure.ACCESS, error)
+            "invalid_position" in message || error.statusCode == 400 -> AppointmentException(AppointmentFailure.INVALID, error)
+            else -> error
         }
-        throw if (failure != null) AppointmentException(failure, error) else error
     }
 }
 

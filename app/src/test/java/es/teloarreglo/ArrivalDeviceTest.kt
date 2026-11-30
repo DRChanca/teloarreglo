@@ -42,4 +42,11 @@ class ArrivalDeviceTest {
         assertEquals(ArrivalChoice("a1", "Lucía", start), decodeArrivalChoice("a1", "${start.epochSecond}|Lucía"))
         assertEquals(null, decodeArrivalChoice("a1", "garbage"))
     }
+
+    @Test fun theSessionStaysInMemoryWithTheAppInTheBackground() {
+        // With the SDK's lifecycle callbacks the session left memory in the background and the sharing service, which
+        // runs exactly then, was refused by the server (30-11-2026).
+        val source = java.io.File("src/main/java/es/teloarreglo/TeloarregloApplication.kt").readText()
+        assertEquals(true, Regex("""install\(Auth\) \{[^}]*enableLifecycleCallbacks = false""").containsMatchIn(source))
+    }
 }

@@ -146,6 +146,64 @@ class ArrivalRoundTest {
         assertEquals(null, choices.get("a1"))
     }
 
+    // 30-11-2026: with the app in the background the SDK had dropped the session from memory, the next round went out
+    // without it, the server answered 401 and the choice was forgotten. A missing session is not a refusal.
+    @Test fun aRoundWithoutSessionRestoresItAndSendsThePosition() = kotlinx.coroutines.test.runTest {
+        var session = false
+        var restores = 0
+        val unauthenticated = { if (!session) throw ArrivalSessionException(IllegalStateException("401")) }
+        positions.window = { unauthenticated(); open.copy(accepted = false) }
+        positions.answer = { unauthenticated(); open }
+        val round = ArrivalRound(positions, choices, restoreSession = { restores++; session = true; true }) { fix }
+        assertEquals(ArrivalStep.SendAt(now.plusSeconds(30)), round.run("a1", now))
+        assertEquals(1, restores)
+        assertEquals(1, positions.reported.size)
+        assertEquals(choice, choices.get("a1"))
+    }
+
+    @Test fun aSessionThatCannotBeRestoredNowKeepsTheChoiceAndTriesAgain() = kotlinx.coroutines.test.runTest {
+        positions.window = { throw ArrivalSessionException(IllegalStateException("401")) }
+        var restores = 0
+        // No network to refresh it: nothing is known, so nothing is decided.
+        val round = ArrivalRound(positions, choices, restoreSession = { restores++; true }) { fix }
+        assertEquals(ArrivalStep.SendAt(now.plusSeconds(30)), round.run("a1", now))
+        assertEquals(1, restores)
+        assertEquals(emptyList<Any>(), positions.reported)
+        assertEquals(choice, choices.get("a1"))
+        val failing = ArrivalRound(positions, choices, restoreSession = { throw java.io.IOException("offline") }) { fix }
+        assertEquals(ArrivalStep.SendAt(now.plusSeconds(30)), failing.run("a1", now))
+        assertEquals(choice, choices.get("a1"))
+        // The same without anything to restore it with.
+        assertEquals(ArrivalStep.SendAt(now.plusSeconds(30)), this@ArrivalRoundTest.round.run("a1", now))
+        assertEquals(choice, choices.get("a1"))
+    }
+
+    @Test fun anAccountSignedOutForGoodStopsAndForgetsTheChoice() = kotlinx.coroutines.test.runTest {
+        positions.window = { throw ArrivalSessionException(IllegalStateException("401")) }
+        val round = ArrivalRound(positions, choices, restoreSession = { false }) { fix }
+        assertEquals(ArrivalStep.Stop, round.run("a1", now))
+        assertEquals(null, choices.get("a1"))
+    }
+
+    @Test fun aCheckWithoutSessionAlsoRestoresItAndNeverForgets() = kotlinx.coroutines.test.runTest {
+        var session = false
+        positions.window = { if (!session) throw ArrivalSessionException(IllegalStateException("401")); open.copy(accepted = false) }
+        val round = ArrivalRound(positions, choices, restoreSession = { session = true; true }) { fix }
+        assertEquals(ArrivalStep.SendAt(now), round.check("a1", now))
+        assertEquals(emptyList<Any>(), positions.reported)
+        assertEquals(choice, choices.get("a1"))
+    }
+
+    @Test fun failuresDoNotKeepSharingAfterTheWindowCanNoLongerBeOpen() = kotlinx.coroutines.test.runTest {
+        positions.window = { throw java.io.IOException("offline") }
+        // The window closes at the latest an hour after the start: until then a failure waits, after it nothing is left.
+        val lastMinute = choice.start.plusSeconds(3599)
+        assertEquals(ArrivalStep.SendAt(lastMinute.plusSeconds(30)), round.run("a1", lastMinute))
+        assertEquals(choice, choices.get("a1"))
+        assertEquals(ArrivalStep.Stop, round.run("a1", choice.start.plusSeconds(3600)))
+        assertEquals(null, choices.get("a1"))
+    }
+
     @Test fun aLostAnswerKeepsSharing() = kotlinx.coroutines.test.runTest {
         positions.answer = { throw java.io.IOException("offline") }
         assertEquals(ArrivalStep.SendAt(now.plusSeconds(30)), round.run("a1", now))

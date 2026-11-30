@@ -3,6 +3,7 @@ package es.teloarreglo
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,10 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
@@ -45,8 +43,12 @@ import es.teloarreglo.appointments.ArrivalMarker
 import es.teloarreglo.appointments.ArrivalReading
 import es.teloarreglo.appointments.ArrivalView
 import es.teloarreglo.appointments.Arrivals
+import es.teloarreglo.appointments.arrivalPoints
 import es.teloarreglo.appointments.arrivalView
+import es.teloarreglo.search.ASTURIAS_CENTER
 import es.teloarreglo.search.GeoPoint
+import es.teloarreglo.search.MapFrame
+import es.teloarreglo.search.mapFrame
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -99,19 +101,21 @@ internal fun ArrivalWindowSection(appointment: Appointment, professional: Boolea
     }
 }
 
+/** The widest the arrival map opens: about a province. Farther apart than that, it stays on the address of the appointment. */
+private const val ARRIVAL_MIN_ZOOM = 8f
+
 /** Same map style as the approximate zone and the search: the address of the appointment, and the professional as a circle or a point. */
 @Composable
 private fun ArrivalMap(marker: ArrivalMarker, home: GeoPoint?) {
     var loaded by remember { mutableStateOf(false) }
-    val professional = when (marker) { is ArrivalMarker.Area -> marker.center; is ArrivalMarker.Exact -> marker.point }
-    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(professional.latLng(), 13f) }
-    LaunchedEffect(loaded, marker, home) {
-        if (!loaded) return@LaunchedEffect
-        val bounds = LatLngBounds.builder().include(professional.latLng()).apply { home?.let { include(it.latLng()) } }.build()
-        runCatching { camera.animate(CameraUpdateFactory.newLatLngBounds(bounds, 120)) }
-    }
     val color = MaterialTheme.colorScheme.primary
-    Box(Modifier.fillMaxWidth().height(240.dp).testTag("arrival_map")) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(240.dp).testTag("arrival_map")) {
+        // The frame is computed here (never «fit these bounds»): two points a few metres apart are centred at street
+        // level and nothing leaves the camera on a view of the world.
+        val frame = mapFrame(arrivalPoints(marker, home), maxWidth.value, maxHeight.value, MAP_FRAME_PADDING_DP,
+            minZoom = ARRIVAL_MIN_ZOOM, anchor = home) ?: MapFrame(home ?: ASTURIAS_CENTER, ARRIVAL_MIN_ZOOM)
+        val camera = rememberCameraPositionState { position = frame.cameraPosition() }
+        LaunchedEffect(frame) { camera.moveTo(frame) }
         GoogleMap(
             cameraPositionState = camera,
             uiSettings = MapUiSettings(zoomControlsEnabled = true, mapToolbarEnabled = false),

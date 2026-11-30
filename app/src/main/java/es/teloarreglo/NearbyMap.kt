@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,19 +34,23 @@ import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 import es.teloarreglo.search.GeoPoint
+import es.teloarreglo.search.ASTURIAS_CENTER
 import es.teloarreglo.search.MapAvailability
+import es.teloarreglo.search.MapFrame
 import es.teloarreglo.search.MapView
 import es.teloarreglo.search.externalMapsUri
 import es.teloarreglo.search.mapAvailability
+import es.teloarreglo.search.mapFrame
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /** Google Maps (SDK without map ID) for #17. Only composed when [deviceMapAvailability] is READY. */
@@ -65,6 +70,23 @@ fun openExternalMaps(context: Context, destination: GeoPoint): Boolean {
 }
 
 internal fun GeoPoint.latLng() = LatLng(lat, lng)
+
+/** Free margin around the framed points, enough for a pin and its label. */
+internal const val MAP_FRAME_PADDING_DP = 48f
+/** The widest the results map opens: Asturias and its neighbours. */
+private const val RESULTS_MIN_ZOOM = 7f
+
+internal fun MapFrame.cameraPosition(): CameraPosition = CameraPosition.fromLatLngZoom(center.latLng(), zoom)
+
+/**
+ * Takes the camera to [frame], animated when the map allows it. If the animation fails (map not ready, another
+ * camera movement in progress) the camera is placed there directly: it never stays wherever it was.
+ */
+internal suspend fun CameraPositionState.moveTo(frame: MapFrame) {
+    try { animate(CameraUpdateFactory.newCameraPosition(frame.cameraPosition())) }
+    catch (e: CancellationException) { throw e }
+    catch (_: Exception) { position = frame.cameraPosition() }
+}
 
 /** Text shown instead of the map, so the list never looks like a broken map. */
 @Composable
@@ -91,13 +113,14 @@ internal fun LoadWatch(loaded: Boolean) {
 @Composable
 fun ResultsMap(view: MapView, from: GeoPoint, onOpenProfile: (String) -> Unit) {
     var loaded by remember { mutableStateOf(false) }
-    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(from.latLng(), 12f) }
-    LaunchedEffect(loaded, view) {
-        if (!loaded || view.markers.isEmpty()) return@LaunchedEffect
-        val bounds = LatLngBounds.builder().include(from.latLng()).apply { view.markers.forEach { include(it.point.latLng()) } }.build()
-        runCatching { camera.animate(CameraUpdateFactory.newLatLngBounds(bounds, 96)) }
-    }
-    Box(Modifier.fillMaxWidth().height(320.dp).testTag("map_results")) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(320.dp).testTag("map_results")) {
+        // Computed here, never «fit these bounds»: a single result on the search point is centred at street level.
+        val frame = mapFrame(listOf(from) + view.markers.map { it.point }, maxWidth.value, maxHeight.value,
+            MAP_FRAME_PADDING_DP, minZoom = RESULTS_MIN_ZOOM, anchor = from) ?: MapFrame(ASTURIAS_CENTER, RESULTS_MIN_ZOOM)
+        val camera = rememberCameraPositionState {
+            position = if (view.markers.isEmpty()) CameraPosition.fromLatLngZoom(from.latLng(), 12f) else frame.cameraPosition()
+        }
+        LaunchedEffect(frame, view.markers.isEmpty()) { if (view.markers.isNotEmpty()) camera.moveTo(frame) }
         GoogleMap(
             cameraPositionState = camera,
             uiSettings = MapUiSettings(zoomControlsEnabled = true, mapToolbarEnabled = false),
