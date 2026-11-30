@@ -44,9 +44,12 @@ class PushRegistration(
     private val _status = MutableStateFlow(if (tokens.available) PushStatus.SIGNED_OUT else PushStatus.NOT_CONFIGURED)
     val status: StateFlow<PushStatus> = _status.asStateFlow()
 
+    /** What the server last accepted from this device: the account and whether it may be pushed. Null: nothing yet. */
+    private var registered: Pair<String, Boolean>? = null
+
     /** Registers for [userId] (null: nobody signed in). Safe to call on every start, sign-in or token refresh. */
     suspend fun sync(userId: String?) {
-        if (userId == null) { preferences.signedInUser = null; _status.value = idle(); return }
+        if (userId == null) { preferences.signedInUser = null; registered = null; _status.value = idle(); return }
         preferences.signedInUser = userId
         if (!tokens.available) { _status.value = PushStatus.NOT_CONFIGURED; return }
         val granted = permissionGranted()
@@ -54,12 +57,26 @@ class PushRegistration(
         _status.value = try {
             val token = tokens.token() ?: error("no_token")
             devices.register(preferences.installationId, token, wanted)
+            registered = userId to wanted
             when { !preferences.enabled -> PushStatus.OFF; !granted -> PushStatus.PERMISSION_NEEDED; else -> PushStatus.ACTIVE }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
+            registered = null
             PushStatus.FAILED
         }
+    }
+
+    /**
+     * Registers again only if what the server knows no longer matches this device: the Android permission changed
+     * while the app stayed open (granted from another permission dialog, or from outside the app), or the last
+     * registration failed. The server queues a push only for a device registered as enabled when the notice is
+     * created, so a permission granted without this would receive nothing until the app came back to the foreground.
+     */
+    suspend fun followPermission() {
+        val user = preferences.signedInUser ?: return
+        if (!tokens.available) return
+        if (registered != (user to (preferences.enabled && permissionGranted()))) sync(user)
     }
 
     suspend fun setEnabled(on: Boolean) {
@@ -70,6 +87,7 @@ class PushRegistration(
     /** Called before the session ends: the device stops showing this account's pushes even if offline. */
     suspend fun beforeSignOut() {
         preferences.signedInUser = null
+        registered = null
         _status.value = idle()
         if (!tokens.available) return
         try {

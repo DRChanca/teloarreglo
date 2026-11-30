@@ -23,11 +23,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import es.teloarreglo.identity.AccessError
 import es.teloarreglo.identity.AccessStage
 import es.teloarreglo.home.HomeStatus
 import es.teloarreglo.identity.AccountNameStatus
 import es.teloarreglo.identity.ContactPhoneStatus
+
+/** How often the open app compares the notification permission with what the server knows (a local check). */
+private const val PUSH_PERMISSION_CHECK_MS = 10_000L
 
 class MainActivity : AppCompatActivity() {
     private var permissionAnswer: CompletableDeferred<Boolean>? = null
@@ -113,6 +117,17 @@ class MainActivity : AppCompatActivity() {
             val returned by returns
             LaunchedEffect(access.stage == AccessStage.CHECKING, connectedUser, returned) {
                 if (access.stage != AccessStage.CHECKING) app.push?.sync(connectedUser)
+            }
+            // The notification permission may change with the app open (another permission dialog, or from outside the
+            // app): the server must hear of it then, not only when the app next comes back to the foreground.
+            LaunchedEffect(connectedUser) {
+                if (connectedUser == null) return@LaunchedEffect
+                lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                    while (true) {
+                        kotlinx.coroutines.delay(PUSH_PERMISSION_CHECK_MS)
+                        app.push?.followPermission()
+                    }
+                }
             }
             LaunchedEffect(connectedUser, nav.tab, nav.conversation?.id, returned) {
                 // The app is open on this account: its conversations reached this device (senders' second tick).
