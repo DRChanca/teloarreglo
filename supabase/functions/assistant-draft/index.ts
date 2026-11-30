@@ -61,6 +61,19 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** 5 MB of base64 (Claude's per-image limit) is 3.75 MB of bytes. */
+const MAX_IMAGE_BYTES = 3_750_000;
+
+function imageType(b: Uint8Array): string | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "image/gif";
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45) {
+    return "image/webp";
+  }
+  return null;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (request) => {
@@ -97,7 +110,12 @@ Deno.serve(async (request) => {
     async photo(path) {
       const { data, error } = await db.storage.from("chat-attachments").download(path);
       if (error || !data) return null;
-      return { media_type: data.type || "image/jpeg", data: base64(new Uint8Array(await data.arrayBuffer())) };
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      // Claude rejects the whole request for one bad image: send only what it accepts (type read from the bytes,
+      // never from Storage metadata, and at most 5 MB once in base64); skip the rest.
+      const mediaType = imageType(bytes);
+      if (!mediaType || bytes.length > MAX_IMAGE_BYTES) return null;
+      return { media_type: mediaType, data: base64(bytes) };
     },
   };
 
