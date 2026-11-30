@@ -69,8 +69,9 @@ remoto.
 ## Recorrido de la demostración
 
 1. **Entrada desde la Búsqueda**
-   - [ ] Con la cuenta cliente con casa, en «Buscar», arriba a la derecha de la cabecera se ve el retrato de Avelino (un
-         obrero con casco y paleta). Al pulsarlo la pantalla se expande desde el logo y abre Avelino.
+   - [ ] Con la cuenta cliente con casa, en «Buscar», arriba a la derecha de la cabecera se ve el logo de Avelino (un
+         bocadillo de chat con «IA» y un borde neón que lo recorre como una serpiente; quieto con las animaciones
+         desactivadas). Al pulsarlo la pantalla se expande desde el logo y abre Avelino.
    - [ ] Sin sesión, el logo lleva a Cuenta.
    - [ ] La pantalla abre con el saludo fijo, «Avelino no ve tu dirección ni tu teléfono; solo tu concejo» y «Te
          quedan 20 mensajes hoy».
