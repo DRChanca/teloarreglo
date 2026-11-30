@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teloarreglo · presentación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app/estilo.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }
+</script>
+</head>
+<body>
+<div id="escenario">
+  <canvas id="gl"></canvas>
+
+  <div id="capa3d">
+    <div class="vineta"></div>
+    <div id="progreso"></div>
+    <div id="marca">teloarreglo</div>
+    <div id="credito"></div>
+    <div id="portada">
+      <div class="p-kicker"></div>
+      <div class="p-logo" aria-label="teloarreglo"></div>
+      <div class="p-raya"></div>
+      <div class="p-lema"></div>
+    </div>
+    <div id="texto">
+      <div id="pasos"></div>
+      <div id="kicker"></div>
+      <h1 id="titulo"></h1>
+      <p id="sub"></p>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <div class="fondo noche"></div>
+    <div class="fondo dia"></div>
+    <div id="quien"><i></i><span class="q-k">Lo usa</span><b></b></div>
+    <div id="movilCaja">
+      <div id="movil">
+        <div class="boton b1"></div><div class="boton b2"></div>
+        <div id="pantalla">
+          <div class="medio" id="medioA"></div>
+          <div class="medio" id="medioB"></div>
+          <div class="camara"></div>
+          <div class="reflejo"></div>
+        </div>
+      </div>
+      <div class="sombra"></div>
+    </div>
+    <div id="rotulo"><span class="r-kicker">En la app</span><span class="r-texto"></span></div>
+    <div id="puntos"></div>
+  </aside>
+
+  <div id="fin"><div class="f-logo">teloarreglo</div><div class="f-raya"></div><div class="f-lema"></div><div class="f-repo"><span class="r-k">El código de la app</span><span class="r-url"></span></div><div class="f-pie"></div></div>
+  <div id="hud"></div>
+  <div id="cargando"><span>teloarreglo</span></div>
+</div>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>
