@@ -1,239 +1,178 @@
 # Teloarreglo
 
-Una app Android Kotlin/Compose para cliente y profesional. Base de identidad de
-[Acceder por correo y conservar sesión](https://github.com/DRChanca/teloarreglo/issues/12).
-Reglas: [especificación](docs/especificacion.md).
+**Tú cuéntalo, que ya te lo arreglamos.**
 
-El inicio permite consultar sin registro la lista por oficio y los perfiles
-públicos. Contratos, carga explícita de los 18 perfiles y permisos:
-[catálogo](docs/catalogo-contrato.md).
-Portadas editables y revisión de usabilidad: [portadas y diseño](docs/portadas-y-diseno.md).
-Chat privado de texto: [contratos](docs/chat-contrato.md) y
-[comprobaciones y pendientes](docs/comprobacion-chat.md).
-Fotos en el chat: [contrato de adjuntos](docs/adjuntos-contrato.md) y [comprobación](docs/comprobacion-fotos.md).
+Teloarreglo es una aplicación Android que conecta a quien tiene una avería en casa con profesionales autónomos
+cercanos: fontaneros, electricistas, carpinteros, pintores, albañiles… Nace en Asturias y se ha desarrollado para
+un programa universitario de emprendimiento.
 
-## Decisión vigente: una sola base
+> Todo lo que se ve en la demo funciona de verdad contra un servidor real, pero los profesionales son perfiles
+> ficticios y los pagos son simulados.
 
-Se utiliza **un único proyecto Supabase Free en Frankfurt**, con la misma base
-para desarrollo, pruebas funcionales y presentación. David prepara los datos de
-la presentación en esa base. No hay una segunda base ni promoción de datos;
-no se reinician, borran ni repueblan datos automáticamente.
+---
 
-El asistente configura **un solo proyecto**. Conserva los nombres heredados
-`TEST_*` y `PRESENTATION_*` como alias de la **misma conexión y cuenta**, para
-compatibilidad con las dos variantes actuales de APK; no son dos bases.
-Esta decisión sustituye la separación original de los tickets y la revisión inicial.
+## El problema
 
-## Preparación
+Cuando algo se rompe en casa aparecen siempre las mismas cuatro preguntas:
 
-- JDK 21 (el código genera bytecode Java 17), Python 3, Android Studio/SDK.
-- Android Platform 35, Build Tools 35.0.0 y un emulador API 26 o posterior.
-- Gradle **8.11.1**, AGP **8.9.2**, Kotlin **2.1.21**, Compose BOM **2025.05.01**,
-  supabase-kt **3.1.4**, Ktor/OkHttp **3.1.3** fijados en el repositorio.
-- Supabase CLI **3.2.0** y Docker para comprobaciones de servidor locales.
+1. **¿Qué oficio necesito?** Muchas veces ni siquiera sabemos cómo se llama la pieza.
+2. **¿Me fío de quien venga?**
+3. **¿Cuánto me va a costar?**
+4. **¿Cuándo viene?**
 
-```bash
-bash scripts/setup-supabase.sh
+Al otro lado hay autónomos muy buenos que viven del boca a boca y pierden trabajos por no poder coger el teléfono
+mientras trabajan.
+
+## La solución
+
+Teloarreglo ofrece **dos maneras** de encontrar a quien te lo arregle:
+
+- **Eliges tú:** buscas por oficio y filtras por distancia, valoración y tiempo de respuesta.
+- **Se lo cuentas a una IA:** **Avelino**, el consultor de Teloarreglo, entiende el problema con tus palabras y una
+  foto. Te recomienda hasta tres profesionales y te explica por qué ha elegido a cada uno. Además te deja preparada
+  la solicitud de cita, que envías tú.
+
+A partir de ahí, todo el ciclo ocurre dentro de la app: cita, precio cerrado, pago, seguimiento de la llegada,
+trabajo, reseña y garantía.
+
+## Qué hace la app
+
+### Para quien necesita un arreglo
+
+| Funcionalidad | Qué aporta |
+|---|---|
+| Búsqueda con filtros | Lista de profesionales por oficio, distancia, valoración (4★ o más…) y tiempo de respuesta. |
+| **Avelino (IA)** | Entiende texto y fotos, pregunta como mucho tres veces y recomienda hasta tres profesionales con su motivo. **La recomendación no se compra**: ni el plan ni el «Destacado» puntúan. |
+| Chat privado | Mensajes, fotos y vídeos. No se comparte el teléfono ni la dirección hasta que hay cita. |
+| Citas con precio cerrado | El profesional propone alcance, fecha, duración e importe. La cita solo se confirma si el cliente la acepta. |
+| Pago integrado y **Protección** | Se paga en la app y el dinero queda retenido hasta que el trabajo está hecho. La Protección (5 % del pago) incluye 30 días de garantía y compensación si el profesional no se presenta. |
+| **Ventana de llegada** | Durante la hora previa a la cita, el cliente ve en el mapa por dónde viene el profesional. Primero ve un círculo aproximado y, al acercarse, el punto exacto. A 100 m recibe el aviso «Tu profesional está cerca». No se guarda historial de recorridos. |
+| Cambios durante el trabajo | Si aparece algo imprevisto, el profesional propone el cambio con su motivo por escrito. Solo vale si el cliente lo acepta. |
+| Reseñas | Solo puede opinar quien ha tenido una cita real y cerrada. |
+
+### Para el profesional
+
+| Funcionalidad | Qué aporta |
+|---|---|
+| Perfil y agenda | Portada, servicios con precios orientativos, zona de trabajo y disponibilidad. |
+| Solicitudes y propuestas | Recibe la solicitud con la foto y una zona aproximada del cliente, y responde con una propuesta cerrada. |
+| **Asistente (IA)** | En el plan Pro Asistente, una IA prepara el borrador de la respuesta o de la propuesta completa, a partir de la conversación, sus precios y su agenda. El profesional lo revisa y decide: la IA propone, el profesional decide. |
+| Estadísticas y Analíticas | Apariciones en búsquedas, conversaciones, citas, importes e ingresos del negocio. |
+| Cobro íntegro | El profesional recibe el importe completo del trabajo: **0 % de comisión**. |
+
+### Para el equipo de Teloarreglo
+
+Un **panel de administración web** permite revisar los perfiles de profesionales, resolver incidencias y garantías y consultar el cuadro de ingresos.
+
+La app está en **español, inglés, francés y alemán**.
+
+## Modelo de negocio
+
+Teloarreglo no cobra comisión sobre el trabajo. Tiene dos fuentes de ingresos:
+
+1. **Suscripciones para profesionales:**
+   - Gratis: estar en la app.
+   - **Pro, 5 €/mes:** Estadísticas del mes.
+   - **Pro Asistente, 15 €/mes:** además, el Asistente con IA y las Analíticas del negocio.
+2. **Protección:** el cliente paga un 5 % de cada pago integrado (mínimo 1,50 €, máximo 50 €). Con ese dinero se llena
+   un fondo que paga las garantías y las compensaciones.
+
+*Ejemplo de la demo:* un trabajo de 60 € cuesta al cliente 63 €. El profesional recibe 60 € y los 3 € van al fondo de
+Protección.
+
+## Cómo está hecho
+
+```mermaid
+flowchart LR
+    A[App Android<br/>Kotlin + Jetpack Compose] -->|Auth, datos, fotos| S[(Supabase<br/>PostgreSQL + Auth + Storage)]
+    A -->|búsqueda, Avelino, Asistente| F[Edge Functions<br/>Deno / TypeScript]
+    F --> S
+    F -->|IA| C[Claude<br/>Anthropic]
+    F -->|avisos push| M[Firebase Cloud Messaging]
+    A --> G[Google Maps]
+    P[Panel web<br/>React + Vite] --> S
 ```
 
-Tres pasos: abrir o crear el único proyecto, copiar URL/clave publicable y
-configurar una cuenta verificada de esa misma base. Reutiliza tu proyecto y
-cuenta existentes si ya los tienes. El asistente no ejecuta migraciones ni
-modifica datos; antes de guardar pide confirmar la sincronización de los alias
-locales, sustituyendo valores antiguos que apuntaran a otro proyecto.
-Para el contrato funcional se usan `TEST_TEST_EMAIL` y `TEST_TEST_PASSWORD`;
-sus alias `PRESENTATION_*` reciben los mismos valores. No compartas credenciales.
-Comprueba personalmente el plan Free y la región Frankfurt.
-No desactives **Confirm email**. El alta administrativa de una cuenta de prueba
-con confirmación explícita no equivale a tener implementado registro público.
+| Pieza | Tecnología |
+|---|---|
+| App móvil | Kotlin, Jetpack Compose, supabase-kt, Google Maps |
+| Servidor | Supabase: PostgreSQL con seguridad por filas (RLS), Auth, Storage y 70 migraciones versionadas |
+| Lógica de servidor | Edge Functions en Deno/TypeScript: `avelino`, `assistant-draft`, `search-professionals` y `deliver-push` |
+| Inteligencia artificial | Claude Haiku (Anthropic), usado por Avelino y por el Asistente del profesional |
+| Avisos | Firebase Cloud Messaging |
+| Panel de administración | React + TypeScript + Vite |
 
-`.env` es local, ignorado por Git y con permisos 600. Contiene las claves
-**publicables** (no secretas) y las credenciales locales de las cuentas de prueba.
-El asistente **no** envía valores a GitHub. No compartas el archivo ni captures
-tokens/contraseñas en evidencias.
+### Privacidad por diseño
 
-## Migraciones en la base compartida
+- La **dirección y el teléfono** del cliente son privados hasta que hay cita. Antes, el profesional solo ve una zona
+  aproximada.
+- **Avelino nunca ve la dirección ni el teléfono**, solo el concejo.
+- La ubicación del profesional solo se comparte si él lo elige, solo durante la ventana de llegada y sin guardar
+  recorridos ([ADR 0002](docs/adr/0002-seguimiento-solo-en-ventana-de-llegada.md)).
+- Cada consulta a la base se hace con la sesión de quien la pide. Las reglas de acceso viven en la base de datos, no
+  solo en la app.
 
-El historial de `supabase/migrations/` es común. No editar migraciones ya aplicadas.
-`supabase/config.toml` configura la pila **local**, no el proyecto alojado.
-Mantén activa la confirmación por correo.
+## Estructura del repositorio
 
-Para aplicar a un proyecto alojado, autentícate en CLI fuera del repositorio:
-
-```bash
-supabase login
-supabase link --project-ref REFERENCIA_DEL_UNICO_PROYECTO
-supabase db push --remote --dry-run
-supabase db push --remote
-python3 scripts/contract_identity.py --environment pruebas
+```text
+app/            App Android (Kotlin + Compose) y sus pruebas
+supabase/       Migraciones SQL, pruebas pgTAP y Edge Functions
+panel/          Panel de administración web (React)
+web/            Páginas públicas (privacidad, verificación de correo)
+scripts/        Compilación, instalación y pruebas de contrato contra el servidor
+docs/           Especificación, contratos de cada función, decisiones (ADR) y comprobaciones
+presentacion/   Presentación en vídeo del hackathon (escena 3D + capturas reales)
+GLOSSARY.md     Vocabulario del dominio (cita, ventana de llegada, Protección…)
 ```
 
-Revisa el proyecto enlazado y el listado antes de confirmar el despliegue.
-No hay promoción a un proyecto de presentación: David prepara esa misma base
-para mostrarla. No hay despliegue automático ni seed.
+## Cómo probarla
 
-**Datos de demostración (#94):** `python3 scripts/demo_data.py` imprime el plan
-(cuentas para los 20 perfiles ficticios sin dueño, 12 clientes y tres meses de
-historial) sin conectarse; `--apply` lo escribe en el proyecto de la presentación
-solo tras teclear su host, y `--reset` borra únicamente lo que creó. Necesita
-`PRESENTATION_SUPABASE_SERVICE_ROLE_KEY` y `DEMO_PASSWORD` en `.env` (ver
-`.env.example`) y la migración `20261129400000_demo_data.sql` desplegada. El
-perfil 0 no se toca. Detalles: [docs/datos-demostracion.md](docs/datos-demostracion.md).
-**No ejecutar `db reset` contra datos preparados**, ni borrar usuarios para
-repetir la presentación. Contraseñas de base y tokens de despliegue se introducen
-en CLI/gestor de credenciales, nunca en app/Git.
+**Requisitos:** Android Studio con el SDK 35, JDK 21 y un emulador con Android 8.0 (API 26) o superior.
 
-### Alternativa sin credenciales de administración en CLI: SQL Editor
+1. Copia `.env.example` a `.env` y rellena la URL y la clave publicable del proyecto Supabase.
+   El asistente `bash scripts/setup-supabase.sh` te guía paso a paso.
+2. Compila e instala la variante de presentación:
 
-Para aplicar **por primera vez** la migración inicial de identidad:
+   ```bash
+   python3 scripts/android.py build --environment presentacion
+   python3 scripts/android.py install --environment presentacion --serial emulator-5554
+   ```
 
-```bash
-bash scripts/deploy-identity.sh
-```
+   También puedes abrir el proyecto en Android Studio, elegir la variante `presentacionDebug` y pulsar **Run ▶**.
+3. Para ver a la vez los dos lados (cliente y profesional), usa dos emuladores con cuentas distintas.
 
-El asistente abre el único proyecto configurado e imprime en la consola el SQL
-versionado envuelto en una transacción. Copia desde `begin;` hasta `commit;`
-incluidos, pégalo en SQL Editor y revísalo antes de ejecutarlo. No escribe la
-consulta en la página ni usa el portapapeles automáticamente.
-Después comprueba el contrato completo contra la base compartida.
-No aplica SQL por su cuenta, no solicita credenciales de administración y no
-reinicia datos. Si el dashboard devuelve un error, detente sin repetir la migración.
+La configuración completa está en la [guía de desarrollo](docs/desarrollo.md): base de datos, migraciones, datos de
+demostración, dos emuladores y pruebas.
 
-**Historial de migraciones:** SQL Editor no lo actualiza. Antes de usar posteriormente
-`db push`, autentícate/enlaza el mismo proyecto, revisa que la migración se aplicó
-completa y registra esa versión con Supabase CLI 3.2.0:
+## Calidad
 
-```bash
-supabase migration repair 20261119000100 --status applied --remote
-supabase db push --remote --dry-run
-```
+- **Pruebas unitarias** de la app en JVM (más de 500) y **pruebas de interfaz** con Compose.
+- **Pruebas de la base de datos** con pgTAP: permisos, accesos indebidos, reglas de citas y pagos.
+- **Pruebas de contrato** (`scripts/contract_*.py`): comprueban cada función contra el servidor real.
+- **Integración continua** en GitHub: compilación, pruebas, lint, migraciones y pruebas de interfaz en Android 8 y 15.
 
-No marques una versión como aplicada si la ejecución falló. `repair` registra
-el historial, no vuelve a ejecutar el SQL. Solo después de comprobar el historial
-se podrán desplegar migraciones posteriores; no volver a ejecutar esta por SQL Editor.
+## Documentación
 
-## Compilar y ejecutar
+| Documento | Contenido |
+|---|---|
+| [Especificación funcional](docs/especificacion.md) | Reglas de negocio acordadas |
+| [Glosario](GLOSSARY.md) | Vocabulario del dominio |
+| [Decisiones de arquitectura](docs/adr/) | Por qué se hizo así (ADR 0001–0005) |
+| [Guía de desarrollo](docs/desarrollo.md) | Instalación, despliegue y pruebas en detalle |
+| [Guion de la presentación](presentacion/GUION.md) | Lo que se cuenta en el vídeo del hackathon |
+| `docs/*-contrato.md` | Contrato de cada funcionalidad (citas, pagos, Avelino, mapa…) |
+
+## Presentación del hackathon
+
+La carpeta [`presentacion/`](presentacion/) contiene el vídeo interactivo: a la izquierda, una escena 3D (Three.js)
+cuenta la historia de una avería; a la derecha, el móvil muestra la app real grabada en los emuladores.
 
 ```bash
-python3 scripts/android.py check
-python3 scripts/android.py build --environment pruebas
+cd presentacion && python3 -m http.server 8765   # y abrir http://localhost:8765
 ```
 
-El script lee `.env` **sin ejecutarlo**. De ese archivo solo pasa a Gradle las
-cuatro variables públicas, nunca las contraseñas. También admite esas cuatro variables de entorno
-o propiedades en `local.properties`. Son APKs debug para distribución directa,
-con identificadores separados `es.teloarreglo.pruebas` y
-`es.teloarreglo.presentacion`; no una firma de publicación comercial.
-La segunda variante no es un entorno alojado diferente: con el asistente ambas
-usan la misma base. Puedes utilizar `pruebas` tanto para probar como para presentar.
-Sin configuración se muestra un error explícito: compilar no demuestra conexión.
+Se maneja con → (siguiente), ↓ (otra captura de la misma escena) y F (pantalla completa).
 
-### Ejecutar con Run en Android Studio
+## Autor
 
-Abre la carpeta raíz `MOVIL` (no solo `app`), selecciona la configuración `app`,
-la variante `pruebasDebug` y un emulador, y pulsa **Run ▶**.
-Gradle lee automáticamente las cuatro entradas públicas del `.env` de la raíz;
-no necesitas ejecutar el asistente de nuevo, copiar valores a `local.properties`
-ni arrancar Android Studio desde una terminal.
-
-Prioridad: variable de entorno no vacía → `.env` → `local.properties`.
-Se admiten los valores sin comillas o entre comillas simples/dobles, incluidos
-los que escribe el asistente. No se ejecutan comandos ni se expanden variables.
-Solo URL y clave **publicable** se incorporan a `BuildConfig`; las contraseñas,
-correos de prueba y claves administrativas no se empaquetan en la APK.
-Los cambios del `.env` se leen al volver a compilar con Run, no en una APK ya
-instalada sin recompilar.
-
-Comprobación de esa ruta directa, sin inyectar las variables mediante el wrapper:
-
-```bash
-python3 scripts/check_android_configuration.py
-```
-
-Esta configuración resuelve la conexión de la APK, pero no aplica migraciones
-ni carga perfiles en Supabase. El catálogo alojado requiere su despliegue revisado.
-
-APKs: `app/build/outputs/apk/{pruebas,presentacion}/debug/`.
-Guardar APK y SHA del commit usados para grabar; no sustituirlas durante la sesión.
-
-### Dos emuladores
-
-En Device Manager crea dos dispositivos distintos API 35 (por ejemplo Pixel 7),
-con la misma imagen Google APIs: `Teloarreglo_Cliente_API35` y
-`Teloarreglo_Profesional_API35`. En Apple Silicon usa arm64-v8a; en Linux x86_64.
-No clones ni sobrescribas datos del emulador ya preparado.
-
-Desde **dos terminales**, con `$ANDROID_HOME` apuntando al SDK:
-
-```bash
-"$ANDROID_HOME/emulator/emulator" -avd Teloarreglo_Cliente_API35 -port 5556
-```
-
-```bash
-"$ANDROID_HOME/emulator/emulator" -avd Teloarreglo_Profesional_API35 -port 5558
-```
-
-```bash
-python3 scripts/android.py install --serial emulator-5556
-python3 scripts/android.py install --serial emulator-5558
-```
-
-Abrir la misma variante `pruebas` en ambos, conectada a la única base, y entrar con cuentas verificadas distintas.
-No hay aplicación separada por rol. El cliente contacta desde el perfil y el
-profesional responde desde «Conversaciones». Aplicar primero las migraciones de
-chat revisadas; consultar sus comprobaciones pendientes antes de la presentación.
-
-## Comprobaciones
-
-```bash
-supabase start
-supabase test db
-python3 scripts/contract_identity.py --local
-python3 scripts/android.py check
-python3 scripts/android.py ui-test --serial emulator-5556
-```
-
-**Las pruebas instrumentadas se ejecutan solo en emuladores desechables, antes
-de preparar las sesiones de presentación.** Gradle puede instalar/desinstalar
-la app probada y perder sus datos locales. No ejecutarlas sobre un dispositivo
-con una sesión o datos locales que deban conservarse. Después de probar, instalar
-de nuevo la APK con el comando `install`.
-
-- SQL/pgTAP: identidad de sesión, acceso anónimo y elevación de permisos.
-- Las pruebas funcionales contra Supabase alojado usan la base normal. La pila
-  local de CI sirve para pruebas aisladas; no es otro proyecto alojado requerido.
-- Contrato HTTP **real**: credenciales incorrectas, acceso protegido, recuperación
-  con refresh token y cierre contra Auth. `--local` crea y elimina únicamente su
-  propia cuenta desechable en loopback; nunca usa administración remota.
-- Tests Kotlin: comportamiento de la interfaz de identidad contra HTTP controlado.
-- Tests Compose: resultados visibles del recorrido; el servicio externo se sustituye
-  solo en esos tests. **No acreditan acceso real a un proyecto alojado**.
-- GitHub ejecuta compilación, tests, lint, migraciones/contratos locales y pruebas
-  de interfaz API 26 y 35. Los workflows no se han ejecutado hasta hacer push.
-  Las variables públicas opcionales son `TEST_SUPABASE_URL`,
-  `TEST_SUPABASE_PUBLISHABLE_KEY`, `PRESENTATION_SUPABASE_URL` y
-  `PRESENTATION_SUPABASE_PUBLISHABLE_KEY`. Sin ellas el artefacto no está conectado.
-  No se requieren secretos privilegiados.
-
-Resultados y comprobaciones pendientes: [evidencia del ticket](docs/comprobacion-acceso.md).
-
-## Contrato compartido de identidad
-
-- `Identity`: `restore`, `signIn`, `signOut`, `state` observable.
-- `current_account()` (RPC sin argumentos): `{user_id, email, is_administrator}`.
-  El catálogo añade `can_hire` y `professional_profile_id` (UUID o `null`).
-  Actor derivado de Auth y correo confirmado; no admite un ID ni rol del cliente.
-- `private.administrators`: lista privada gestionada por SQL de confianza.
-  Ninguna ruta para autoconcederse rol. El permiso no da acceso general a chats.
-  La propiedad del perfil profesional opcional se consulta en servidor;
-  no se deduce de metadatos.
-- Tokens guardados cifrados mediante Android Keystore; copia de seguridad desactivada.
-  La contraseña solo se usa durante el acceso, sin persistirla.
-- Recuperar no equivale a confiar en un token guardado: se renueva y se consulta
-  la cuenta al servidor. Si falla la red no se muestra una sesión comprobada.
-  El SDK mantiene la renovación mientras la app está abierta.
-- Logout pide confirmación a Auth antes de mostrar éxito. Los JWT de Supabase ya
-  emitidos pueden seguir siendo válidos hasta expirar; logout invalida renovación,
-  no promete revocación instantánea de todos los access tokens.
-- Recursos ES (alternativa), EN, FR y DE; idioma del dispositivo y selector
-  persistido por AppCompat, también en Android anterior a 13.
+David Rodríguez Chanca. Repositorio: <https://github.com/DRChanca/teloarreglo>
